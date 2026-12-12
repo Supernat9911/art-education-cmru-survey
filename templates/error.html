@@ -1,0 +1,11 @@
+{% extends 'base.html' %}{% block title %}{{title}}{% endblock %}{% block body %}
+<section class="card center narrow">
+ <p class="eyebrow">ข้อผิดพลาด {{code}}</p>
+ <h1 class="h2">{{title}}</h1>
+ {% if detail %}<p class="muted">{{detail}}</p>{% endif %}
+ <div class="actions center">
+  <a class="btn" href="/">กลับหน้าหลัก</a>
+  {% if code == 403 and ready %}<a class="btn ghost" href="/login">เข้าสู่ระบบด้วยบัญชีอื่น</a>{% endif %}
+ </div>
+</section>
+{% endblock %}

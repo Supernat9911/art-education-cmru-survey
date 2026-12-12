@@ -1,0 +1,22 @@
+{% extends 'base.html' %}{% block title %}แชร์แบบสอบถาม · QR Code{% endblock %}{% block body %}
+<a class="back no-print" href="/admin"><span aria-hidden="true">←</span> กลับแดชบอร์ด</a>
+<p class="eyebrow">แชร์แบบสอบถาม</p>
+<h1 class="h2">QR Code สำหรับเผยแพร่</h1>
+<p class="muted no-print">ใช้ QR หน้าหลักเมื่อแจกทุกกลุ่ม หรือใช้ QR รายกลุ่มเพื่อพาผู้ตอบเข้าแบบสอบถามของกลุ่มนั้นโดยตรง สั่งพิมพ์จากเบราว์เซอร์ (Ctrl+P) เพื่อทำโปสเตอร์</p>
+<div class="grid qr-grid">
+ <section class="card center qr-card">
+  <p class="eyebrow">ทุกกลุ่ม · หน้าหลัก</p>
+  <img src="/qr.png" width="220" height="220" alt="QR Code หน้าหลักแบบสอบถาม">
+  <p class="mono small">{{url}}/</p>
+  <a class="btn ghost small no-print" href="/qr.png" download>ดาวน์โหลด PNG</a>
+ </section>
+ {% for name in groups %}
+ <section class="card center qr-card">
+  <p class="eyebrow">กลุ่มที่ {{loop.index}}</p><b>{{name}}</b>
+  <img src="/qr.png?g={{loop.index0}}" width="220" height="220" alt="QR Code แบบสอบถาม{{name}}">
+  <p class="mono small">{{url}}/survey/{{loop.index0}}</p>
+  <a class="btn ghost small no-print" href="/qr.png?g={{loop.index0}}" download>ดาวน์โหลด PNG</a>
+ </section>
+ {% endfor %}
+</div>
+{% endblock %}

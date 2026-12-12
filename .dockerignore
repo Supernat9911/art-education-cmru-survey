@@ -1,0 +1,14 @@
+.git
+.github
+.venv
+__pycache__
+*.pyc
+.env*
+*.json
+*.pem
+*.key
+*.csv
+*.xlsx
+docs
+test_app.py
+README.md

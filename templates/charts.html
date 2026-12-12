@@ -1,0 +1,53 @@
+{# กราฟ SVG ฝั่งเซิร์ฟเวอร์ (ไม่มี inline style/script ตาม CSP) #}
+{% macro gap_bars(stats) %}
+<ul class="bars" role="list">
+{% for s in stats|sort(attribute='no') %}
+ <li class="bar-item">
+  <div class="bar-label"><b>{{s.code}}</b> {{s.label}} <span class="gap-tag {{'pos' if s.gap > 0 else 'ok'}}">Gap {{'%+.2f'|format(s.gap)}}</span></div>
+  <svg class="bar-svg" width="100%" height="40" role="img" aria-label="{{s.code}} ปัจจุบัน {{'%.2f'|format(s.d)}} คาดหวัง {{'%.2f'|format(s.i)}}">
+   {% for t in range(1, 5) %}<line class="tick" x1="{{t * 20}}%" x2="{{t * 20}}%" y1="0" y2="40"/>{% endfor %}
+   <rect class="b-d" x="0" y="3" rx="4" height="15" width="{{'%.2f'|format(s.d / 5 * 100)}}%"/>
+   <rect class="b-i" x="0" y="22" rx="4" height="15" width="{{'%.2f'|format(s.i / 5 * 100)}}%"/>
+  </svg>
+  <div class="bar-vals"><span class="k-d">D {{'%.2f'|format(s.d)}}</span><span class="k-i">I {{'%.2f'|format(s.i)}}</span></div>
+ </li>
+{% endfor %}
+</ul>
+<p class="axis"><span>0</span><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span></p>
+{% endmacro %}
+
+{% macro pni_bars(stats) %}
+{% set top = [stats|map(attribute='pni')|max, 0.01]|max %}
+<ol class="bars pni" role="list">
+{% for s in stats %}
+ <li class="bar-item">
+  <div class="bar-label"><span class="rank r{{s.rank}}">{{s.rank}}</span><b>{{s.code}}</b> {{s.label}} <span class="prio p-{{ {'สูง':'hi','รองลงมา':'mid'}.get(s.priority, 'ok') }}">{{s.priority}}</span></div>
+  <svg class="bar-svg" width="100%" height="20" role="img" aria-label="{{s.code}} PNI Modified {{'%.3f'|format(s.pni)}}">
+   <rect class="b-track" x="0" y="2" rx="5" height="16" width="100%"/>
+   {% if s.pni > 0 %}<rect class="b-pni h{{s.pni|heat}}" x="0" y="2" rx="5" height="16" width="{{'%.2f'|format(s.pni / top * 100)}}%"/>{% endif %}
+  </svg>
+  <div class="bar-vals"><span>PNI <b>{{'%.3f'|format(s.pni)}}</b></span></div>
+ </li>
+{% endfor %}
+</ol>
+{% endmacro %}
+
+{% macro day_columns(days) %}
+{% set top = [days|map(attribute=1)|max, 1]|max %}
+<svg class="days" width="100%" height="110" role="img" aria-label="จำนวนคำตอบรายวัน 14 วันล่าสุด">
+ {% for d, c in days %}{% set w = 100 / days|length %}
+  <rect class="{{'b-day' if c else 'b-zero'}}" x="{{'%.2f'|format(w * loop.index0 + w * 0.15)}}%" width="{{'%.2f'|format(w * 0.7)}}%" y="{{ 88 - (c / top * 78)|round(1) if c else 86 }}" height="{{ (c / top * 78)|round(1) if c else 2 }}" rx="3"><title>{{d.strftime('%d/%m')}} · {{c}} ชุด</title></rect>
+  {% if c %}<text class="v" x="{{'%.2f'|format(w * loop.index0 + w / 2)}}%" y="{{ 84 - (c / top * 78)|round(1) }}" text-anchor="middle">{{c}}</text>{% endif %}
+  {% if loop.index0 % 2 == 1 or loop.last %}<text class="d" x="{{'%.2f'|format(w * loop.index0 + w / 2)}}%" y="104" text-anchor="middle">{{d.strftime('%d/%m')}}</text>{% endif %}
+ {% endfor %}
+</svg>
+{% endmacro %}
+
+{% macro kpis(score, n) %}
+<div class="kpis">
+ <div class="kpi"><span>ระดับปัจจุบัน (D)</span><b>{{'%.2f'|format(score.d)}}</b><small>{{score.current}} / {{score.maximum}} คะแนน</small></div>
+ <div class="kpi teal"><span>ระดับคาดหวัง (I)</span><b>{{'%.2f'|format(score.i)}}</b><small>{{score.target}} / {{score.maximum}} คะแนน</small></div>
+ <div class="kpi amber"><span>ช่องว่างเฉลี่ย (Gap)</span><b>{{'%+.2f'|format(score.gap)}}</b><small>I − D เฉลี่ยทุกข้อ</small></div>
+ <div class="kpi rose"><span>PNI Modified รวม</span><b>{{'%.3f'|format(score.pni)}}</b><small>(I − D) / D</small></div>
+</div>
+{% endmacro %}
