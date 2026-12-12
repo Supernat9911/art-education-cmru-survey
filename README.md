@@ -85,16 +85,34 @@
 เปิด http://localhost:3000 ดูแบบฟอร์ม (การส่งจะถูกปิดจนตั้งค่าครบ) และ http://localhost:3000/example ดูตัวอย่างกราฟ
 
 ## Deploy
-### Cloud Run (แนะนำ)
-แทนค่าในวงเล็บเหลี่ยมด้วยของจริง เก็บความลับใน Secret Manager เท่านั้น
+### Cloud Run (แนะนำ) — ใช้สคริปต์ `deploy/cloudrun.sh` ใน Google Cloud Shell
+ไม่ต้องติดตั้งอะไรในเครื่อง ค่าลับพิมพ์ในช่องที่ซ่อนตัวอักษรและเก็บใน Secret Manager เท่านั้น
 
-    gcloud run deploy cmru-survey --source . --region asia-southeast1 \
-      --service-account [SA_EMAIL] --allow-unauthenticated \
-      --set-env-vars SHEET_TAB=Responses,TRUSTED_PROXIES=1,PUBLIC_URL=[https://...] \
-      --set-secrets ADMIN_EMAILS=admin-emails:latest,SHEET_ID=sheet-id:latest,CLIENT_ID=oauth-client-id:latest,CLIENT_SECRET=oauth-client-secret:latest,SECRET_KEY=flask-secret:latest,NOTICE=privacy-notice:latest
+0. ใน [Google Cloud Console](https://console.cloud.google.com) สร้างโปรเจกต์ (แนะนำด้วยบัญชีผู้ดูแลหลัก) และผูก Billing
+   จด **Project ID** ไว้ แล้วเปิด Cloud Shell (ไอคอน `>_` มุมขวาบน)
+1. ใน Cloud Shell:
 
-จากนั้นนำ URL ที่ได้ (หรือโดเมนที่ map ไว้) ไปตั้งเป็น `PUBLIC_URL` และ redirect URI ของ OAuth
-หากรันมากกว่า 1 instance ให้ตั้ง `REDIS_URL` เพื่อใช้โควตาคำขอร่วมกัน
+       git clone https://github.com/Supernat9911/art-education-cmru-survey.git
+       cd art-education-cmru-survey
+       bash deploy/cloudrun.sh PROJECT_ID setup
+
+   เปิด API, สร้าง service account สำหรับรันแอป (ไม่มีสิทธิ์ระดับโปรเจกต์), ให้สิทธิ์ build
+   แล้วพิมพ์ **PUBLIC_URL**, **OAuth redirect URI** และ **อีเมล service account** ไว้ใช้ขั้นถัดไป
+2. ในหน้าเว็บ:
+   - สร้าง Google Sheets ใหม่ เปลี่ยนชื่อแท็บเป็น `Responses` กด Share ให้อีเมล service account เป็น Editor
+   - ตั้ง Google Login ตามหัวข้อ “เชื่อม Google Login สำหรับผู้ดูแล” ด้านบน โดยใช้ redirect URI ที่สคริปต์พิมพ์
+   - เตรียมไฟล์ประกาศความเป็นส่วนตัวที่ DPO อนุมัติ แล้วอัปโหลดขึ้น Cloud Shell (เมนู ⋮ → Upload)
+3. `bash deploy/cloudrun.sh PROJECT_ID secrets` — กรอก ADMIN_EMAILS, SHEET_ID, Client ID, Client secret และ path ไฟล์ประกาศ
+   (SECRET_KEY สร้างให้อัตโนมัติ) รันซ้ำได้ กด Enter เพื่อคงค่าเดิม
+4. `bash deploy/cloudrun.sh PROJECT_ID deploy` — build และ deploy (ปักเวอร์ชัน secret) แล้วตรวจ `/healthz`, `/login`, `/admin` ให้อัตโนมัติ
+5. ทดสอบด้วยมือตามที่สคริปต์แสดง แล้วลบแถวทดสอบออกจากชีตก่อนแจกจริง
+
+ค่าเลือกได้: `REGION` (ค่าเริ่มต้น asia-southeast1), `SERVICE` (cmru-survey), `MAX_INSTANCES` (3),
+`PUBLIC_URL` เมื่อใช้โดเมนของตนเอง เช่น `PUBLIC_URL=https://survey.example.ac.th bash deploy/cloudrun.sh PROJECT_ID deploy`
+อัปเดตโค้ดภายหลัง: `git pull` แล้วรันขั้น deploy อีกครั้ง · เปลี่ยนค่าลับ: รันขั้น secrets แล้ว deploy
+ดูบันทึก: `gcloud run services logs read cmru-survey --region asia-southeast1`
+หากโปรเจกต์อยู่ใน Google Workspace ขององค์กร นโยบายองค์กรอาจห้ามเปิดบริการสาธารณะ (allUsers) ทำให้ผู้ตอบเปิดหน้าไม่ได้ —
+ให้ผู้ดูแลระบบองค์กรอนุญาต หรือสร้างโปรเจกต์ด้วยบัญชีที่ไม่อยู่ภายใต้องค์กร
 
 ### เซิร์ฟเวอร์ Linux + Docker
 สร้าง `/etc/cmru.env` (chmod 600) ตาม `.env.example`
