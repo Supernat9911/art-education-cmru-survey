@@ -1,7 +1,7 @@
 import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {groups,keys} from './dist/data.js'
 const google=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
-const admins=['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com']
+const admins=['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com','jaruwanpengsiri@gmail.com']
 export function validate(d){
   if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.feedback!=='string')throw Error()
   const scores=keys.map(k=>d[k])

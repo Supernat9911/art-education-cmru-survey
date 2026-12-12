@@ -23,7 +23,7 @@ function doPost(e){
     if(!Number.isFinite(time)||Math.abs(Date.now()-time)>90000) throw Error()
     const sheet=SpreadsheetApp.openById(p.getProperty('ID')).getSheetByName('Responses')
     if(sheet.getRange(1,1,1,17).getValues()[0].join()!=columns_().join()) throw Error()
-    if(action==='read' && ['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com'].includes(email)){
+    if(action==='read' && ['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com','jaruwanpengsiri@gmail.com'].includes(email)){
       return json_({ok:true,rows:sheet.getDataRange().getValues().slice(1).map(r=>r.slice(0,16))})
     }
     if(action!=='save'||!Array.isArray(row)||row.length!==16||row[1]!=='yes'||

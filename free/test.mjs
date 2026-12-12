@@ -44,7 +44,7 @@ test('all groups and paired-score calculations preserve ordering',()=>{
 })
 test('Worker to Apps Script integration with in-memory sheet',async t=>{
  const rows=[]
- const sheet={getRange:()=>({getValues:()=>[ctx.columns_()],createTextFinder:id=>({matchEntireCell:()=>({findNext:()=>rows.some(r=>r[16]===id)})})}),appendRow:r=>rows.push(r)}
+ const sheet={getDataRange:()=>({getValues:()=>[ctx.columns_(),...rows]}),getRange:()=>({getValues:()=>[ctx.columns_()],createTextFinder:id=>({matchEntireCell:()=>({findNext:()=>rows.some(r=>r[16]===id)})})}),appendRow:r=>rows.push(r)}
  const ctx=vm.createContext({
  PropertiesService:{getScriptProperties:()=>({getProperty:k=>env[k]})},
  SpreadsheetApp:{openById:()=>({getSheetByName:()=>sheet}),flush(){}},
@@ -62,4 +62,11 @@ test('Worker to Apps Script integration with in-memory sheet',async t=>{
    assert.equal(rows[i][1],groups[i]);assert.equal(rows[i][15],"'=cmd")
  }
  assert.equal(rows.length,3)
+ for(const email of ['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com','jaruwanpengsiri@gmail.com','unlisted@example.test']){
+   const body=JSON.stringify({time:Date.now(),action:'read',email})
+   const signature=createHmac('sha256',env.KEY).update(body).digest('base64')
+   const result=JSON.parse(post(JSON.stringify({body,signature})))
+   assert.equal(result.ok,email!=='unlisted@example.test')
+   if(result.ok){assert.equal(result.rows.length,3);assert.equal(result.rows[0].length,16)}
+ }
 })
