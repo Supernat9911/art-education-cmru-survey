@@ -118,8 +118,8 @@ textarea:focus{outline:3px solid #cbb8ff;border-color:var(--brand-2)}
 
 /* admin dashboard */
 .dash-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px;margin-bottom:18px}
-.filters{display:flex;gap:8px;overflow-x:auto;padding-bottom:6px;margin-bottom:16px;scrollbar-width:thin}
-.pill{flex:none;display:inline-flex;gap:8px;align-items:center;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink-2);font-size:15px;white-space:nowrap}
+.filters{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.pill{display:inline-flex;gap:8px;align-items:center;min-height:40px;padding:6px 14px;border-radius:999px;background:#fff;border:1px solid var(--line);color:var(--ink-2);font-size:15px;line-height:1.4}
 .pill b{background:var(--brand-soft);color:var(--brand);border-radius:99px;padding:0 8px;font-size:13px}
 .pill.on{background:var(--brand);border-color:var(--brand);color:#fff}.pill.on b{background:#ffffff2e;color:#fff}.pill:hover{text-decoration:none;border-color:var(--brand-2)}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:14px;margin-bottom:8px}
