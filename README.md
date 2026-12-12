@@ -17,7 +17,7 @@
 | PNI Modified | (I − D) / D เรียงลำดับความต้องการจำเป็น · ระดับความสำคัญ (สูง = PNI ≥ ค่าเฉลี่ย PNI) · ตาราง heatmap เปรียบเทียบรายกลุ่ม |
 | Export | Excel (Responses, Overview, Gap_PNI, PNI_by_group, Feedback, About) และ CSV UTF-8 · กันสูตรอันตราย (= + - @) |
 | QR Code | `/qr.png` หน้าหลัก และ `/qr.png?g=0..2` รายกลุ่ม · หน้า `/admin/share` สำหรับพิมพ์โปสเตอร์ |
-| UI | ฟอนต์ IBM Plex Sans Thai (โฮสต์เอง, OFL) · รองรับมือถือ · กราฟ SVG ฝั่งเซิร์ฟเวอร์ (ผ่าน CSP เข้มงวด) |
+| UI | ฟอนต์ Noto Sans Thai (โฮสต์เอง, OFL) เหมือนหน้าทดลอง GitHub Pages · รองรับมือถือ · กราฟ SVG ฝั่งเซิร์ฟเวอร์ (ผ่าน CSP เข้มงวด) |
 
 ## โลโก้
 วางไฟล์โลโก้ต้นฉบับ (PNG 1920×1080 พื้นขาว) ที่ `static/logo.png`

@@ -1,0 +1,10 @@
+header nav{flex-direction:column;gap:8px;text-align:center}
+header .cmru{display:block;width:min(520px,100%);margin:0 auto;text-align:center;overflow:hidden;position:relative}
+header .cmru img{width:100%;height:auto;display:block}
+header .cmru img[hidden],header .cmru [hidden]{display:none}
+header .cmru:has(img.strip){aspect-ratio:1719/367}
+header .cmru img.strip{position:absolute;top:-27.8%;left:0}
+header .cmru:has(img.full){aspect-ratio:1680/368}
+header .cmru img.full{position:absolute;left:-8.69%;top:-101.63%;width:114.286%;max-width:none}
+#chooseLogo{text-align:center;margin:10px auto;color:#51249a;font-size:15px}
+#chooseLogo input{display:block;max-width:100%;margin:8px auto}
