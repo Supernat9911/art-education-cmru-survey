@@ -73,9 +73,10 @@
    <legend><b>{{label}}</b> <span class="muted">{{hint}}</span></legend>
    <div class="options">
    {% for i in range(1, 6) %}
-    <label title="{{scale[i-1]}}"><input required type="radio" name="{{key}}" value="{{i}}" {% if values.get(key) == i|string %}checked{% endif %}><span>{{i}}</span></label>
+    <label title="{{scale[i-1]}}"><input required type="radio" name="{{key}}" value="{{i}}" aria-label="{{i}} · {{scale[i-1]}}" {% if values.get(key) == i|string %}checked{% endif %}><span>{{i}}</span><span class="selected-mark" aria-hidden="true">✓</span></label>
    {% endfor %}
    </div>
+   <p class="answer-status" aria-live="polite" aria-atomic="true">ยังไม่ได้เลือกคะแนน</p>
   </fieldset>
   {% endfor %}
  </section>

@@ -28,6 +28,13 @@
       if (n === 2) q.classList.remove('missing');
     });
     bar.value = done;
+    form.querySelectorAll('.rate').forEach(function (field) {
+      const selected = field.querySelector('input:checked');
+      const message = field.querySelector('.answer-status');
+      field.classList.toggle('has-answer', !!selected);
+      const next = selected ? '✓ เลือกแล้ว: ' + selected.value + ' คะแนน · เปลี่ยนได้' : 'ยังไม่ได้เลือกคะแนน';
+      if (message && message.textContent !== next) message.textContent = next;
+    });
     status.textContent = done === total
       ? 'ให้คะแนนครบแล้ว • ตรวจสอบคำตอบก่อนส่ง'
       : 'ให้คะแนนแล้ว ' + done + ' จาก ' + total + ' รายการ';

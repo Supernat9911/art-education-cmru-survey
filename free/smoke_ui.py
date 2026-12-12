@@ -19,6 +19,7 @@ def run(page, group):
     page.route('**/*', route_request)
     page.goto(f'https://survey.test/{group}')
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert page.get_by_text('ยังไม่ได้เลือกคะแนน',exact=True).count()==12
     submit = page.locator('form.survey button')
     submit.click()
     assert not sent
@@ -26,6 +27,12 @@ def run(page, group):
         field.locator('label').nth(3).click()
     page.reload()
     assert page.locator('input[type=radio]:checked').count()==12
+    assert page.get_by_text('✓ เลือกแล้ว: 4 คะแนน · เปลี่ยนได้',exact=True).count()==12
+    first=page.locator('fieldset').first
+    first.locator('label').nth(1).click()
+    assert first.locator('.answer-status').inner_text()=='✓ เลือกแล้ว: 2 คะแนน · เปลี่ยนได้'
+    assert first.locator('input:checked').count()==1
+    first.locator('label').nth(3).click()
     submit.click()
     assert not sent
     page.locator('input[name=consent]').check()

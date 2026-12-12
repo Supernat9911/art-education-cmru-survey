@@ -100,16 +100,21 @@ progress::-moz-progress-bar{background:var(--brand);border-radius:99px}
 .question.complete{border-color:#cdbff5}
 .q-title{font-size:clamp(17px,2.2vw,20px);font-weight:600;line-height:1.55;margin-bottom:14px}
 .rate{border:0;padding:0;margin:0 0 14px;min-width:0}.rate:last-child{margin-bottom:0}
-.rate legend{padding:0;margin-bottom:8px;font-size:15px}
+.rate legend{padding:0;margin-bottom:10px;font-size:16px;line-height:1.6}
+.rate legend b{display:block;font-size:21px;font-weight:800;color:var(--ink)}
+.rate legend .muted{display:block;color:#514961}
+.answer-status{margin:8px 0 0;font-size:16px;font-weight:600;color:#514961;line-height:1.5}
+.rate.has-answer .answer-status{color:#4620a4;font-weight:700}
+.selected-mark{display:none;font-size:15px;line-height:1}
+.options label:has(:checked) .selected-mark{display:block}
 .options{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
 .options label{position:relative;display:grid;place-items:center;min-height:52px;border-radius:12px;border:1px solid #ddd4f6;background:#f7f4ff;font-weight:700;font-size:18px;cursor:pointer;transition:background .12s,border-color .12s,color .12s}
 .options label:hover{border-color:var(--brand-2)}
 .options input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;cursor:pointer}
 .options label:has(:focus-visible){outline:3px solid #8f6af0;outline-offset:2px}
-.rate-D .options label:has(:checked){background:var(--brand);border-color:var(--brand);color:#fff}
-.rate-I .options label{background:#f1fbf9;border-color:#c5ebe5}
-.rate-I .options label:hover{border-color:var(--teal)}
-.rate-I .options label:has(:checked){background:var(--teal);border-color:var(--teal);color:#fff}
+.rate .options label{background:#fff;border:2px solid #b8b1c7;color:var(--ink);min-height:64px;align-content:center;gap:3px}
+.rate .options label:hover{border-color:var(--brand)}
+.rate .options label:has(:checked){background:#4b20ad;border-color:#4b20ad;color:#fff;box-shadow:0 0 0 2px #ded2fa}
 .field{display:block;line-height:1.6}
 textarea{display:block;width:100%;margin-top:12px;font:inherit;font-size:16px;border:1px solid #cfc5e6;padding:12px 14px;border-radius:12px;resize:vertical;min-height:130px;background:#fff;color:var(--ink)}
 textarea:focus{outline:3px solid #cbb8ff;border-color:var(--brand-2)}
