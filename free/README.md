@@ -11,3 +11,14 @@
    ใช้ Node 22+ และ Python 3.12 พร้อม pip install Jinja2 qrcode pillow ตั้ง GAS_URL, KEY (encrypted), CLIENT_ID เฉพาะ Production ตั้ง PUBLIC_URL ตามโดเมนจริงตอน build สำหรับ QR และกำหนด NOTICE ทั้งตอน build และ runtime เป็นข้อความเดียวกันหลังผู้รับผิดชอบตรวจผู้ควบคุมข้อมูล ช่องทางใช้สิทธิ์ ฐานกฎหมาย ระยะเก็บและลบข้อมูล ผู้ประมวลผล Google กับ Cloudflare การส่งข้อมูลต่างประเทศ บันทึกทางเทคนิค และ sessionStorage อย่าคัดลอกประกาศ Flask โดยไม่แก้ไข
 5. ใส่โลโก้จริงที่ static/logo.png ก่อน build ตั้ง ACCEPTING=yes ทั้งตอน build และ runtime เมื่อพร้อมเท่านั้น แล้ว redeploy ตรวจ / /1 /2 /3 /login และ QR ทั้งสี่ ทดสอบส่งครบกลุ่มและ export ด้วยโครงการ Apps Script และชีตทดสอบแยกจากจริง ใช้คีย์แยก อย่าใช้ production secrets ใน preview ตรวจบัญชีนอกสิทธิ์ได้ 403 เปิดกฎจำกัดอัตราที่ /api/save หากแผนรองรับ ติดตามโควตาฟรีและลบข้อมูลตามกำหนด
 6. หลังแก้ Code.gs ให้อัปเดตเวอร์ชัน deployment เดิม ไม่ต้องรัน setup อีก การสังเคราะห์ใช้คำสำคัญ ควรอ่านคำตอบประกอบก่อนปรับ PLO
+
+## ตรวจสอบก่อนเปิดรับคำตอบ
+
+- `free/form.js` เป็นฟอร์มสำหรับ Pages โดยตรง เก็บ request ID ของคำตอบที่รอยืนยันใน sessionStorage เพื่อให้ลองใหม่หลังรีโหลดได้โดยไม่สร้างแถวซ้ำ เมื่อแก้คำตอบจะใช้ ID ใหม่
+- `testStorage()` ใน Apps Script เป็นฟังก์ชันสำหรับเรียกจาก editor เท่านั้น สร้างหรือใช้ชีตส่วนตัวชื่อ `ArtEd-CMRU • TEST ONLY • Storage verification` ผ่าน property `TEST_ID` ซึ่งต้องไม่ตรงกับ `ID` ของ production ทดสอบเขียน/อ่านกลับทั้งสามกลุ่มและการส่งซ้ำ ไม่ลบข้อมูลทดสอบอัตโนมัติและไม่มี API เปิดเรียกฟังก์ชันนี้
+- การผ่าน `testStorage()` ยังไม่เท่ากับผ่านการส่งจากเว็บจริง ต้องทดสอบ deployment และ Google Login เพิ่ม โดยใช้ Apps Script/ชีต/Secret ของระบบทดสอบแยกจาก production
+- CI `Free Pages checks` ทดสอบสูตร การปิดรับคำตอบ ลายเซ็นและการส่งซ้ำกับชีตในหน่วยความจำ รวม UI 360/1280 พิกเซลและเปิดอ่านโครงสร้าง Excel ข้อมูลจำลองไม่มีการเรียก Google Sheets และไม่ถูกรวมในผลจริง
+- Excel มี Responses, PNI และ Method พร้อมระบุสูตรและกลุ่มที่กรอง ชื่อไฟล์ขึ้นต้น ArtEd-CMRU
+- Windows: ติดตั้ง dependency ใน `free` ด้วย `npm ci` แล้วเรียก Python 3.12 ที่มี Jinja2/qrcode/pillow รัน `free/build.py` ใช้ UTF-8 และ esbuild API ได้ทั้ง Windows/Linux
+
+สถานะการตรวจในเครื่อง 12 ธันวาคม 2569: Node ผ่าน 5 ชุด, ฟอร์มผ่าน 6 กรณี, Dashboard/Excel/CSV ผ่าน 2 ขนาดจอ ยังไม่ใช่หลักฐานการเชื่อมต่อ production และไม่ควรเปิด ACCEPTING จนตรวจบริการจริงครบ

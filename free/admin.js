@@ -67,7 +67,7 @@ function show(raw){
 }
 function download(blob,ext){
  const a=document.createElement('a')
- a.download='CMRU.'+ext;a.href=URL.createObjectURL(blob);a.click()
+ a.download='ArtEd-CMRU-survey-'+new Date().toISOString().slice(0,10)+'.'+ext;a.href=URL.createObjectURL(blob);a.click()
  setTimeout(()=>URL.revokeObjectURL(a.href),5000)
 }
 async function load(format){
@@ -82,10 +82,21 @@ async function load(format){
      download(new Blob(['\ufeff'+data.map(r=>r.map(v=>'"'+String(v).replaceAll('"','""')+'"').join(',')).join('\r\n')],{type:'text/csv'}),'csv')
    }else{
      const book=new ExcelJS.Workbook()
-     book.addWorksheet('Responses').addRows(data)
+     const responses=book.addWorksheet('Responses')
+     responses.addRows(data)
+     responses.views=[{state:'frozen',ySplit:1}]
+     responses.autoFilter={from:'A1',to:'P1'}
+     responses.columns.forEach((column,j)=>{column.width=j===15?60:j<3?28:12})
+     responses.getRow(1).font={bold:true,color:{argb:'FFFFFFFF'}}
+     responses.getRow(1).fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF6431B8'}}
      const summary=book.addWorksheet('PNI')
      const results=stats(rows)
      if(results.length)summary.addRows([Object.keys(results[0]),...results.map(Object.values)])
+     summary.views=[{state:'frozen',ySplit:1}]
+     summary.columns.forEach(column=>{column.width=22})
+     const notes=book.addWorksheet('Method')
+     notes.addRows([['Art Education CMRU Stakeholder Survey'],['D','ค่าเฉลี่ยสภาพปัจจุบัน'],['I','ค่าเฉลี่ยสภาพที่คาดหวัง'],['Gap','I-D'],['PNI Modified','(I-D)/D'],['SD','ส่วนเบี่ยงเบนมาตรฐานตัวอย่าง'],['จำนวนคำตอบ',rows.length],['กลุ่ม',el('group').value||'ทุกกลุ่ม'],['หมายเหตุ','การสังเคราะห์ใช้คำสำคัญ ควรอ่านข้อเสนอแนะประกอบ']])
+     notes.getColumn(1).width=25;notes.getColumn(2).width=75
      download(new Blob([await book.xlsx.writeBuffer()]),'xlsx')
    }
  }catch{

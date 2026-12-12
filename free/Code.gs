@@ -29,6 +29,11 @@ function doPost(e){
     if(action!=='save'||!Array.isArray(row)||row.length!==16||row[1]!=='yes'||
        !row.slice(2,14).every(n=>Number.isInteger(n)&&n>=1&&n<=5)||
        typeof row[14]!=='string'||row[14].length>1200||!/^id-[a-f0-9-]{36}$/.test(row[15])) throw Error()
+    saveRow_(sheet,row)
+    return json_({ok:true})
+  }catch(err){return json_({ok:false})}
+}
+function saveRow_(sheet,row){
     const lock=LockService.getScriptLock()
     lock.waitLock(12000)
     try{
@@ -38,8 +43,36 @@ function doPost(e){
         SpreadsheetApp.flush()
       }
     }finally{lock.releaseLock()}
-    return json_({ok:true})
-  }catch(err){return json_({ok:false})}
+}
+
+// Editor-only verification. Uses a separate private workbook, never production ID.
+function testStorage(){
+  const p=PropertiesService.getScriptProperties()
+  let id=p.getProperty('TEST_ID')
+  if(id && id===p.getProperty('ID')) throw Error('Test and production must be separate')
+  let book
+  if(!id){
+    book=SpreadsheetApp.create('ArtEd-CMRU • TEST ONLY • Storage verification')
+    book.getSheets()[0].setName('Responses').appendRow(columns_())
+    id=book.getId()
+    p.setProperty('TEST_ID',id)
+  }else book=SpreadsheetApp.openById(id)
+  if(id===p.getProperty('ID')) throw Error('Test and production must be separate')
+  const sheet=book.getSheetByName('Responses')
+  if(sheet.getRange(1,1,1,17).getValues()[0].join()!==columns_().join()) throw Error('Invalid test headers')
+  const before=sheet.getLastRow()
+  const groups=['ผู้ใช้บัณฑิตและครูศิลปศึกษา','นักศึกษาและศิษย์เก่า','ผู้ทรงคุณวุฒิและผู้มีส่วนได้ส่วนเสีย']
+  for(const group of groups){
+    const row=[group,'yes',...Array.from({length:12},(_,i)=>i%2?4:2),'TEST ONLY — not research data','id-'+Utilities.getUuid()]
+    saveRow_(sheet,row.slice())
+    saveRow_(sheet,row.slice())
+  }
+  if(sheet.getLastRow()!==before+3) throw Error('Duplicate protection failed')
+  const rows=sheet.getRange(before+1,1,3,17).getValues()
+  rows.forEach((row,i)=>{
+    if(row[1]!==groups[i] || !row.slice(3,15).every((n,j)=>n===(j%2?4:2))) throw Error('Read-back failed')
+  })
+  console.log('PASS: 3 groups written and read back; retry deduplicated; separate TEST_ID workbook only.')
 }
 function json_(data){
   return ContentService.createTextOutput(JSON.stringify(data)).setMimeType(ContentService.MimeType.JSON)

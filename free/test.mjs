@@ -22,6 +22,26 @@ test('scores and exports',()=>{
  assert.equal(stats([row])[0].gap,1);assert.deepEqual(stats([]),[])
  assert.equal(safe(' =cmd'),"' =cmd")
 })
+
+test('closed collection and changed notices cannot save',async()=>{
+ const requestFor=e=>worker.fetch(new Request('https://example.org/api/save',{method:'POST',headers:{Origin:'https://example.org','Content-Type':'application/json'},body:JSON.stringify(d)}),e)
+ assert.equal((await requestFor({...env,ACCEPTING:'no'})).status,503)
+ assert.equal((await requestFor({...env,NOTICE:''})).status,503)
+ assert.equal((await requestFor({...env,NOTICE:'updated'})).status,409)
+ assert.equal((await requestFor({...env,KEY:''})).status,503)
+})
+
+test('all groups and paired-score calculations preserve ordering',()=>{
+ const row=(group,d,i)=>[new Date().toISOString(),groups[group],'yes',...keys.map((_,j)=>j%2?i:d),'']
+ const rows=[row(0,2,4),row(1,4,4),row(2,3,1)]
+ const result=stats(rows)[0]
+ assert.equal(result.d,3);assert.equal(result.i,3);assert.equal(result.gap,0);assert.equal(result.pni,0)
+ assert.equal(result.sdD,1)
+ assert.equal(stats([row(0,4,2)])[0].pni,-.5)
+ assert.equal(stats([row(0,5,5)])[0].pni,0)
+ for(const bad of [null,{},[...row(0,1,1),42],row(0,0,5),row(0,2,6)])assert.equal(valid(bad),false)
+ for(const bad of [null,[],{...d,feedback:3},{...d,id:'id-'+'-'.repeat(36)}])assert.throws(()=>validate(bad))
+})
 test('Worker to Apps Script integration with in-memory sheet',async t=>{
  const rows=[]
  const sheet={getRange:()=>({getValues:()=>[ctx.columns_()],createTextFinder:id=>({matchEntireCell:()=>({findNext:()=>rows.some(r=>r[16]===id)})})}),appendRow:r=>rows.push(r)}

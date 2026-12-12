@@ -3,12 +3,13 @@ import {groups,keys} from './dist/data.js'
 const google=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 const admins=['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com']
 export function validate(d){
+  if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.feedback!=='string')throw Error()
   const scores=keys.map(k=>d[k])
   const comment=d.feedback?.trim()
   if(!Number.isInteger(d.group)||!groups[d.group]||d.consent!=='yes'||
     typeof comment!=='string'||comment.length>1200||/[@\x00-\x09\x0b-\x1f]|(?:[0-9๐-๙][ .()-]*){9}/u.test(comment)||
     !scores.every(x=>typeof x==='string'&&/^[1-5]$/.test(x))||
-    typeof d.id!=='string'||!/^id-[a-f0-9-]{36}$/.test(d.id))throw Error()
+    typeof d.id!=='string'||!/^id-[a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12}$/.test(d.id))throw Error()
   return [groups[d.group],'yes',...scores.map(Number),comment,d.id]
 }
 async function sheets(env,message){
