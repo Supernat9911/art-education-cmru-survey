@@ -21,3 +21,13 @@ header nav img{display:block;width:413px;max-width:100%;height:auto;object-fit:c
  header nav img{margin:auto}
  header nav>a[href="/login"]{display:grid;place-items:center;min-height:44px}
 }
+.scores{margin-top:20px}
+.scores h2{margin-top:0}
+.scores .grid>div{padding:18px;background:#f2edff;border-radius:16px;font-variant-numeric:tabular-nums}
+.scores .grid>div:nth-child(2){background:#ddf6f2}
+.scores .grid>div:nth-child(3){background:#fff1dc}
+.scores .grid b{font-size:clamp(26px,4vw,36px)}
+.pair{border-top:1px solid #e4deef;padding:16px 0;break-inside:avoid}
+.pair label{display:grid;grid-template-columns:65px minmax(0,1fr) 40px;align-items:center;gap:10px;font-size:15px}
+.pair progress{height:22px;min-width:0}
+.pair label:last-child progress{accent-color:#087970}

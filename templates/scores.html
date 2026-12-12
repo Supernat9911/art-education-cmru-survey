@@ -1,0 +1,18 @@
+<section class="scores">
+<h2>คะแนนรวมทั้ง 6 สมรรถนะ</h2>
+<div class="grid">
+{% for label,total,mean in [('ปัจจุบัน',score.current,score.d),('คาดหวัง',score.target,score.i)] %}
+<div>{{label}}<br><b>{{total}}</b> / {{score.maximum}} คะแนน<br>เฉลี่ย {{'%.2f'|format(mean)}} จาก 5</div>
+{% endfor %}
+<div>ช่องว่างเฉลี่ย<br><b>{{'%+.2f'|format(score.gap)}}</b> คะแนน<br>PNI Modified {{'%.3f'|format(score.pni)}}</div>
+</div>
+<p>คะแนนเต็มแต่ละด้าน = จำนวนชุดคำตอบ × 6 ข้อ × 5 คะแนน</p>
+<h3>เปรียบเทียบรายข้อ เรียงตาม PNI Modified</h3>
+{% if stats[0][4]>0 %}<p>อันดับแรกที่ควรพิจารณา · {{stats[0][0]}} ({{'%.3f'|format(stats[0][4])}})</p>{% endif %}
+{% for s in stats %}
+<div class="pair"><b>{{s[0]}}</b>
+{% for label,value in [('ปัจจุบัน',s[1]),('คาดหวัง',s[2])] %}
+<label>{{label}}<progress max="5" value="{{value}}"></progress>{{'%.2f'|format(value)}}</label>
+{% endfor %}</div>
+{% endfor %}
+</section>

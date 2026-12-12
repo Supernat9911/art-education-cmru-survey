@@ -3,7 +3,7 @@
 <section>{% for name in groups %}<p><a href="/admin?group={{name|urlencode}}">{{name}}</a> · {{counts[loop.index0]}}<br><progress aria-label="{{name}}" value="{{counts[loop.index0]}}" max="{{counts|sum or 1}}"></progress></p>{% endfor %}<a href="/admin">ดูทุกกลุ่ม</a></section>
 <h2>{{group or 'ทุกกลุ่ม'}} · {{rows|length}} ชุด</h2>
 {% for fmt in ['csv','xlsx'] %}<a href="/admin?group={{group|urlencode}}&export={{fmt}}">ดาวน์โหลด {{fmt|upper}}</a>　{% endfor %}
-{% if stats %}<section>ค่าเฉลี่ยปัจจุบัน (D) และคาดหวัง (I) • Gap = I − D • PNI Modified = Gap / D
+{% if stats %}{% include 'scores.html' %}<section>ค่าเฉลี่ยปัจจุบัน (D) และคาดหวัง (I) • Gap = I − D • PNI Modified = Gap / D
 <table><tr><th>ผลลัพธ์ฉบับร่าง<th>D<th>I<th>Gap<th>PNI Modified</tr>
 {% for s in stats %}<tr><td>{{s[0]}}{% for x in s[1:5] %}<td>{{'%.3f'|format(x)}}{% endfor %}</tr>{% endfor %}</table></section>
 <h2>แนวทางพิจารณาตามลำดับความจำเป็น</h2>จัดกลุ่มด้วยคำสำคัญ หนึ่งข้อความอาจอยู่หลายหมวด ควรตรวจต้นฉบับก่อนใช้ข้อเสนอจากระบบ

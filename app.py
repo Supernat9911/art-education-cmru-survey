@@ -110,18 +110,33 @@ def analyze(rows):
    d,j=[sum(int(r[c]) for r in rows)/len(rows) for c in (3+i*2,4+i*2)]
    stats.append([f'PLO{i+1} '+item[0],d,j,j-d,(j-d)/d,sum(bool(re.search(item[2],r[-1],re.I)) for r in rows),item[3]])
  return sorted(stats,key=lambda s:-s[4])
+def totals(rows):
+ n=len(rows)*len(items)
+ if not n: return None
+ d,i=[sum(sum(map(int,r[c:15:2])) for r in rows) for c in (3,4)]
+ return dict(current=d,target=i,maximum=n*5,d=d/n,i=i/n,gap=(i-d)/n,pni=(i-d)/d)
+
+@app.get('/example')
+def example():
+ if ready(): abort(404)
+ rows=[['',groups[0],'yes',3,5,4,4,3,4,4,5,2,4,4,4,'']]
+ return render_template('example.html',stats=analyze(rows),score=totals(rows))
+
 @app.get('/admin')
 @limit.limit('25/minute')
 def dashboard():
  if not ready(): abort(503)
  rows=sheet()
+ if any(len(r)!=16 or r[1] not in groups or r[2]!='yes' or
+        any(str(x) not in list('12345') for x in r[3:15]) for r in rows):
+  abort(503,description='ตรวจพบข้อมูลไม่ครบหรือคะแนนผิดช่วงใน Responses')
  counts=[sum(r[1]==name for r in rows) for name in groups]
  group=request.args.get('group','')
  if group and group not in groups: abort(400)
  if group: rows=[r for r in rows if r[1]==group]
  stats=analyze(rows)
  fmt=request.args.get('export')
- if not fmt: return render_template('admin.html',rows=rows,stats=stats,counts=counts,group=group)
+ if not fmt: return render_template('admin.html',rows=rows,score=totals(rows),stats=stats,counts=counts,group=group)
  data=[header]+[r[:-1]+[("'"+r[-1]) if re.match(r'^[\s\ufeff]*[=+@\-＝＋＠－]',r[-1]) else r[-1]] for r in rows]
  if fmt=='csv':
   out=io.StringIO()
@@ -130,6 +145,11 @@ def dashboard():
  elif fmt=='xlsx':
   w=openpyxl.Workbook()
   for r in data: w.active.append(r)
+  score=totals(rows)
+  if score:
+   overview=w.create_sheet('Overview')
+   overview.append(['Group','Responses','Total D','Total I','Max each','Mean D','Mean I','Gap','PNI Modified'])
+   overview.append([group or 'ทุกกลุ่ม',len(rows),*score.values()])
   summary=w.create_sheet('PNI')
   for r in [['PLO','D','I','Gap','PNI Modified','mentions','action']]+stats: summary.append(r)
   b=io.BytesIO()

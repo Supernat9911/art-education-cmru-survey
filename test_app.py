@@ -32,3 +32,21 @@ class Tests(unittest.TestCase):
   w=openpyxl.load_workbook(io.BytesIO(self.c.get('/admin?export=xlsx').data))
   self.assertEqual(w.active['P2'].data_type,'s')
   self.assertEqual(self.c.get('/qr.png').mimetype,'image/png')
+ def test_totals(self):
+  self.assertIsNone(a.totals([]))
+  result=a.totals([['','','yes']+[d,i]*6+[''] for d,i in [(1,4),(3,5)]])
+  self.assertEqual(result,dict(current=24,target=54,maximum=60,d=2,i=4.5,gap=2.5,pni=1.25))
+ @patch('app.admins',{'test@example.org'})
+ @patch('app.ready',return_value=True)
+ @patch('app.sheet')
+ def test_filtered_scores(self,sheet,ready):
+  sheet.return_value=[['',name,'yes']+[n,5]*6+[''] for n,name in enumerate(a.groups,1)]
+  with self.c.session_transaction() as s: s['email']='test@example.org'
+  self.assertEqual(self.c.get('/example').status_code,404)
+  page=self.c.get('/admin',query_string={'group':a.groups[1]})
+  self.assertIn(b'<b>12</b> / 30',page.data)
+  self.assertEqual(page.data.count(b'<progress max="5"'),12)
+  w=openpyxl.load_workbook(io.BytesIO(self.c.get('/admin?export=xlsx').data))
+  self.assertEqual(w['Overview']['C2'].value,36)
+  sheet.return_value[0][3]=0
+  self.assertEqual(self.c.get('/admin').status_code,503)
