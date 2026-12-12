@@ -118,8 +118,11 @@ step_secrets() {
       SECRET_KEY)
         openssl rand -hex 32 | tr -d '\n' | put_secret "$name"; continue ;;
       NOTICE)
-        read -r -p "  ไฟล์ข้อความประกาศความเป็นส่วนตัวที่ DPO อนุมัติ (path ใน Cloud Shell): " notice_file
+        read -r -p "  ไฟล์ประกาศความเป็นส่วนตัวที่ DPO อนุมัติ (เช่น deploy/notice-th.txt): " notice_file
         [[ -s "$notice_file" ]] || die "ไม่พบไฟล์ $notice_file — อัปโหลดไฟล์ขึ้น Cloud Shell ก่อน (เมนู ⋮ → Upload)"
+        if grep -q '«' "$notice_file"; then
+          die "ไฟล์ประกาศยังมีช่องที่ต้องกรอก (ข้อความใน « ») — แก้ให้ครบและให้ DPO อนุมัติก่อน"
+        fi
         put_secret "$name" < "$notice_file"; continue ;;
       ADMIN_EMAILS)
         read_secret "ADMIN_EMAILS (อีเมลผู้ดูแลคั่นด้วย comma)" val

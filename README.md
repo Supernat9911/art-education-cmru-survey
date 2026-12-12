@@ -101,7 +101,9 @@
 2. ในหน้าเว็บ:
    - สร้าง Google Sheets ใหม่ เปลี่ยนชื่อแท็บเป็น `Responses` กด Share ให้อีเมล service account เป็น Editor
    - ตั้ง Google Login ตามหัวข้อ “เชื่อม Google Login สำหรับผู้ดูแล” ด้านบน โดยใช้ redirect URI ที่สคริปต์พิมพ์
-   - เตรียมไฟล์ประกาศความเป็นส่วนตัวที่ DPO อนุมัติ แล้วอัปโหลดขึ้น Cloud Shell (เมนู ⋮ → Upload)
+   - ประกาศความเป็นส่วนตัว: มีร่างที่ `deploy/notice-th-draft.txt` (อธิบายข้อมูลที่ระบบเก็บจริง)
+     ใน Cloud Shell คัดลอกเป็น `cp deploy/notice-th-draft.txt deploy/notice-th.txt` แล้วเปิดแก้ด้วย Editor
+     เติมช่อง « » ให้ครบและให้ DPO อนุมัติ — สคริปต์จะไม่ยอมรับไฟล์ที่ยังมี « » เหลืออยู่
 3. `bash deploy/cloudrun.sh PROJECT_ID secrets` — กรอก ADMIN_EMAILS, SHEET_ID, Client ID, Client secret และ path ไฟล์ประกาศ
    (SECRET_KEY สร้างให้อัตโนมัติ) รันซ้ำได้ กด Enter เพื่อคงค่าเดิม
 4. `bash deploy/cloudrun.sh PROJECT_ID deploy` — build และ deploy (ปักเวอร์ชัน secret) แล้วตรวจ `/healthz`, `/login`, `/admin` ให้อัตโนมัติ
