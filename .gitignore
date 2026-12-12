@@ -10,3 +10,4 @@ __pycache__/
 deploy/notice-th.txt
 !demo/*.csv
 !demo/*.xlsx
+.wrangler/
