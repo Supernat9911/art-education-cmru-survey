@@ -66,7 +66,7 @@ main{flex:1;padding:28px 0 72px}
 
 /* hero */
 .hero{position:relative;overflow:hidden;color:#fff;border-radius:26px;padding:clamp(28px,6vw,64px);
- background:radial-gradient(circle at 86% 40%,#ffc385 0 6%,transparent 6.3%),repeating-radial-gradient(ellipse at 105% 120%,transparent 0 15px,#ffffff1c 16px 17px),linear-gradient(118deg,#21104f,#4a1fb8 58%,#9a77ff)}
+ background:repeating-radial-gradient(ellipse at 105% 120%,transparent 0 15px,#ffffff1c 16px 17px),linear-gradient(118deg,#21104f,#4a1fb8 58%,#9a77ff)}
 .hero h1{color:#fff;margin:8px 0 14px}.hero .lead{font-size:clamp(17px,2vw,20px);color:#eee8ff;max-width:34ch}
 .facts{list-style:none;display:flex;flex-wrap:wrap;gap:8px;padding:0;margin:20px 0 0}
 .facts li{background:#ffffff1f;border:1px solid #ffffff33;border-radius:999px;padding:6px 14px;font-size:15px}.facts b{font-size:17px}
