@@ -5,6 +5,7 @@ class Tests(unittest.TestCase):
  def setUp(self):
   self.c=a.app.test_client()
  def test_public(self):
+  self.assertEqual(self.c.get("/").data.count(b'class="card"'),3)
   for p in ['/','/survey/0','/survey/1','/survey/2']:
    self.assertEqual(self.c.get(p).status_code,200)
   self.assertEqual(self.c.post('/survey/0').status_code,403)

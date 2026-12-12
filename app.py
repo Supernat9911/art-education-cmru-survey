@@ -61,7 +61,7 @@ def protect():
 def common():
  return dict(groups=groups,items=items,prompts=prompts,url=url,notice=env('NOTICE'),ready=ready(),logo=Path(app.static_folder,'logo.png').exists(),csrf=session.setdefault('csrf',secrets.token_hex(24)))
 @app.get('/')
-def home(): return render_template('index.html')
+def home(): return render_template('index.html',g=None)
 @app.route('/survey/<int:g>',methods=['GET','POST'])
 @limit.limit('15/minute',methods=['POST'])
 def survey(g):
