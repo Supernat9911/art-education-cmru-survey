@@ -1,0 +1,13 @@
+# เปิดแบบสำรวจบน Cloudflare Pages และ Apps Script
+
+ใช้สาขา free-pages โดยไม่ต้องเปิด Cloud Run หรือ Billing เก็บระบบ Flask ไว้แยกกัน
+1. ใน script.google.com สร้างโครงการส่วนตัว วาง Code.gs ใช้ V8 รัน setup ครั้งเดียวด้วยบัญชีผู้ดูแล ตรวจสิทธิ์ Google Sheets ก่อนอนุญาต จะสร้างไฟล์ใหม่ส่วนตัวพร้อมหัวตาราง ห้ามเผยแพร่ชีตหรือให้สิทธิ์แก้ไขสคริปต์
+2. Deploy → New deployment → Web app → Execute as Me → Anyone คัดลอก URL /exec เป็น GAS_URL ส่วน Project Settings → Script properties → KEY ให้คัดลอกไปยัง Secret ชื่อ KEY ใน Cloudflare โดยตรง ห้ามส่งในแชต เก็บค่า ID ไว้ใน Apps Script เท่านั้น สคริปต์ตรวจ HMAC ก่อนอ่านเขียนเสมอ
+3. Google Auth Platform ตั้ง Audience เป็น External เพิ่มผู้ดูแลทั้งสองเป็น Test users ระหว่างทดสอบ สร้าง OAuth Client แบบ Web application ตั้ง Authorized JavaScript origin เป็น https://artedu-cmru.pages.dev หรือ origin จริง ใช้เพียง CLIENT_ID ไม่ใช้ client secret
+4. Cloudflare Pages เลือกโปรเจกต์เดิม artedu-cmru หากเป็น Git integration ตั้ง branch free-pages, root /, build command ตามด้านล่าง, output free/dist หากเป็น Direct Upload ให้ build เครื่องตนเอง แล้วใช้ npx wrangler pages deploy free/dist --project-name artedu-cmru จาก root ตรวจชื่อบัญชีและโดเมนก่อนเผยแพร่ ห้ามใช้ shortlink เป็น root และไม่ต้องมี TARGET_URL
+   
+       npm ci --prefix free && python free/build.py && cd free && npm test
+
+   ใช้ Node 22+ และ Python 3.12 พร้อม pip install Jinja2 qrcode pillow ตั้ง GAS_URL, KEY (encrypted), CLIENT_ID เฉพาะ Production ตั้ง PUBLIC_URL ตามโดเมนจริงตอน build สำหรับ QR และกำหนด NOTICE ทั้งตอน build และ runtime เป็นข้อความเดียวกันหลังผู้รับผิดชอบตรวจผู้ควบคุมข้อมูล ช่องทางใช้สิทธิ์ ฐานกฎหมาย ระยะเก็บและลบข้อมูล ผู้ประมวลผล Google กับ Cloudflare การส่งข้อมูลต่างประเทศ บันทึกทางเทคนิค และ sessionStorage อย่าคัดลอกประกาศ Flask โดยไม่แก้ไข
+5. ใส่โลโก้จริงที่ static/logo.png ก่อน build ตั้ง ACCEPTING=yes ทั้งตอน build และ runtime เมื่อพร้อมเท่านั้น แล้ว redeploy ตรวจ / /1 /2 /3 /login และ QR ทั้งสี่ ทดสอบส่งครบกลุ่มและ export ด้วยโครงการ Apps Script และชีตทดสอบแยกจากจริง ใช้คีย์แยก อย่าใช้ production secrets ใน preview ตรวจบัญชีนอกสิทธิ์ได้ 403 เปิดกฎจำกัดอัตราที่ /api/save หากแผนรองรับ ติดตามโควตาฟรีและลบข้อมูลตามกำหนด
+6. หลังแก้ Code.gs ให้อัปเดตเวอร์ชัน deployment เดิม ไม่ต้องรัน setup อีก การสังเคราะห์ใช้คำสำคัญ ควรอ่านคำตอบประกอบก่อนปรับ PLO

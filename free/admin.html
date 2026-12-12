@@ -1,0 +1,10 @@
+{% extends 'base.html' %}
+{% block body %}
+<section class="card"><h1 class="h2">สรุปผลเพื่อพัฒนาหลักสูตร</h1>
+<p role="status" id="status">กำลังตรวจการเชื่อมต่อ…</p><div id="google"></div>
+<div id="tools" hidden><select class="btn" aria-label="กลุ่ม" id="group"><option value="">ทุกกลุ่ม</option></select>
+<button class="btn ghost" id="csv">CSV</button> <button class="btn ghost" id="excel">Excel</button>
+<button class="btn ghost" id="logout">ออกจากระบบ</button></div></section>
+<div id="report"></div>
+<script type="module" src="/admin.js"></script>
+{% endblock %}
