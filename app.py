@@ -62,7 +62,13 @@ def protect():
  if request.method=='POST' and (not session.get('csrf') or request.form.get('csrf')!=session['csrf']): abort(403)
 @app.context_processor
 def common():
- return dict(groups=groups,items=items,prompts=prompts,url=url,notice=env('NOTICE'),ready=ready(),logo=Path(app.static_folder,'logo.png').exists(),csrf=session.setdefault('csrf',secrets.token_hex(24)))
+ from PIL import Image
+ logo_path=Path(app.static_folder,"logo.png")
+ layout="banner"
+ if logo_path.exists():
+  with Image.open(logo_path) as im:
+   if abs(im.width/im.height-16/9)<0.01: layout="wide-canvas"
+ return dict(groups=groups,items=items,prompts=prompts,url=url,notice=env('NOTICE'),ready=ready(),logo=logo_path.exists(),logo_layout=layout,csrf=session.setdefault('csrf',secrets.token_hex(24)))
 @app.get('/')
 def home(): return render_template('index.html',g=None)
 @app.route('/survey/<int:g>',methods=['GET','POST'])

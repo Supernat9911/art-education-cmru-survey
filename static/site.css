@@ -31,3 +31,4 @@ header nav img{display:block;width:413px;max-width:100%;height:auto;object-fit:c
 .pair label{display:grid;grid-template-columns:65px minmax(0,1fr) 40px;align-items:center;gap:10px;font-size:15px}
 .pair progress{height:22px;min-width:0}
 .pair label:last-child progress{accent-color:#087970}
+header nav img.wide-canvas{aspect-ratio:4.8;object-fit:cover;object-position:50% 52.5%}
