@@ -40,7 +40,7 @@ app.config.update(
     SESSION_COOKIE_SECURE=url.startswith('https://'),
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE='Lax',
-    SESSION_COOKIE_NAME='cmru_session',
+    SESSION_COOKIE_NAME='arted_cmru_session',
     PERMANENT_SESSION_LIFETIME=timedelta(hours=2),
     MAX_CONTENT_LENGTH=16000,
 )
@@ -427,7 +427,7 @@ def qr():
     buf = io.BytesIO()
     img.make_image(fill_color='#2b1659', back_color='white').save(buf, format='PNG')
     buf.seek(0)
-    name = f'CMRU-survey-QR{"-group" + str(g + 1) if target != url + "/" else ""}.png'
+    name = f'ArtEd-CMRU-survey-QR{"-group" + str(g + 1) if target != url + "/" else ""}.png'
     return send_file(buf, mimetype='image/png', download_name=name)
 
 
@@ -538,10 +538,10 @@ def export(fmt, rows, group):
         out = io.StringIO()
         csv.writer(out).writerows(data)
         buf = io.BytesIO(out.getvalue().encode('utf-8-sig'))
-        return send_file(buf, mimetype='text/csv', download_name=f'CMRU-survey{suffix}-{stamp}.csv', as_attachment=True)
+        return send_file(buf, mimetype='text/csv', download_name=f'ArtEd-CMRU-survey{suffix}-{stamp}.csv', as_attachment=True)
     if fmt != 'xlsx':
         abort(400)
-    return send_file(workbook(data, rows, group), download_name=f'CMRU-survey{suffix}-{stamp}.xlsx', as_attachment=True,
+    return send_file(workbook(data, rows, group), download_name=f'ArtEd-CMRU-survey{suffix}-{stamp}.xlsx', as_attachment=True,
                      mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet')
 
 

@@ -67,7 +67,7 @@ step_setup() {
   if gcloud iam service-accounts describe "$RUN_SA" >/dev/null 2>&1; then
     ok "มีอยู่แล้ว: $RUN_SA"
   else
-    gcloud iam service-accounts create "$RUN_SA_NAME" --display-name="CMRU survey (Cloud Run)" --quiet
+    gcloud iam service-accounts create "$RUN_SA_NAME" --display-name="ArtEd CMRU survey (Cloud Run)" --quiet
     ok "สร้าง $RUN_SA"
   fi
 
