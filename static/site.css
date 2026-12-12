@@ -36,6 +36,8 @@ p{margin:0 0 .8em}em{font-style:normal;font-weight:600;color:var(--brand)}
 .brand{display:flex;justify-content:center;min-width:0;width:min(520px,100%);line-height:0}
 .brand:hover{text-decoration:none}
 .logo{display:block;width:100%;height:auto;max-height:110px;object-fit:contain}
+.brand.logo-canva{position:relative;aspect-ratio:5/1;overflow:hidden;width:min(520px,100%)}
+.brand.logo-canva .logo{position:absolute;top:50%;transform:translateY(-50%);width:100%;height:auto;max-height:none;object-fit:contain}
 .wordmark{display:flex;flex-direction:column;align-items:center;text-align:center;line-height:1.35;padding:6px 0}.wordmark b{color:var(--brand);letter-spacing:.04em}.wordmark span{font-size:14px;color:var(--navy)}
 .nav-actions{display:flex;align-items:center;gap:8px;flex:none}
 @media (min-width:900px){.nav-actions{position:absolute;right:0;top:50%;transform:translateY(-50%)}}.nav-actions form{margin:0}

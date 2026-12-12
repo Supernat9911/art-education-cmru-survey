@@ -18,7 +18,7 @@ ready=bool(notice and os.getenv('ACCEPTING')=='yes')
 logo=None
 if Path('../static/logo.png').exists():
     from PIL import Image
-    with Image.open('../static/logo.png') as im: logo=dict(w=im.width,h=im.height)
+    with Image.open('../static/logo.png') as im: logo=dict(w=im.width,h=im.height,canva=True)
     shutil.copy('../static/logo.png',out/'logo.png')
 for i in range(4):
     path='/'+(str(i) if i else '')

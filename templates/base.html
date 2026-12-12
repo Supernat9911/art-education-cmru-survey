@@ -14,7 +14,7 @@
 <a class="skip" href="#main">ข้ามไปยังเนื้อหา</a>
 <header class="site-header">
  <nav class="wrap">
-  <a class="brand" href="/" aria-label="หน้าแรก ศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่">
+  <a class="brand{% if logo and logo.canva %} logo-canva{% endif %}" href="/" aria-label="หน้าแรก ศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่">
    {% if logo %}<img class="logo" src="/logo.png" width="{{logo.w}}" height="{{logo.h}}" alt="หลักสูตรศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่ · Art Education CMRU">
    {% else %}<span class="wordmark"><b>ART EDUCATION CMRU</b><span>หลักสูตรศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่</span></span>{% endif %}
   </a>
