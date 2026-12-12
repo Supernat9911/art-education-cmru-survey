@@ -13,3 +13,11 @@ article h1{font-size:30px;max-width:75%}h2{font-size:21px;margin:24px 0 14px}h3{
 .grid{grid-template-columns:1fr;gap:12px}.card{display:grid;grid-template-columns:auto 1fr;column-gap:12px;margin:0;font-size:14px}.card b{grid-row:1/4;padding:6px 10px}.card h3{margin:0 0 3px}.card strong{grid-column:2;padding-top:6px}
 main button{width:100%;min-height:54px}fieldset{gap:6px}section{padding:15px}legend{font-size:15px}
 }
+header nav>a:first-child{min-width:0;max-width:100%}
+header nav img{display:block;width:413px;max-width:100%;height:auto;object-fit:contain}
+@media(max-width:600px){
+ header nav{padding:10px 0;gap:8px;justify-content:center}
+ header nav>a:first-child{width:100%}
+ header nav img{margin:auto}
+ header nav>a[href="/login"]{display:grid;place-items:center;min-height:44px}
+}
