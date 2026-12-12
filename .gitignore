@@ -8,3 +8,5 @@ __pycache__/
 *.xlsx
 !.env.example
 deploy/notice-th.txt
+!demo/*.csv
+!demo/*.xlsx
