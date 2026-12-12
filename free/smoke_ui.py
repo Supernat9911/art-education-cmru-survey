@@ -57,11 +57,13 @@ def report(page, width):
         assert url.startswith('https://survey.test/')
         path=url.removeprefix('https://survey.test/')
         if path=='api/client': return route.fulfill(json={'client':'isolated-ui-test'})
-        if path=='api/admin': return route.fulfill(json={'ok':True,'rows':rows})
+        if path=='api/admin': return route.fulfill(json={'ok':True,'rows':rows,'admin':'jaruwanpengsiri@gmail.com'})
         return route.fulfill(path=Path('dist')/(path if '.' in path else path+'.html'))
     page.route('**/*',route_request)
     page.goto('https://survey.test/login')
     page.get_by_text('ภาพรวม · 3 ชุด',exact=True).wait_for()
+    assert page.locator('#admin-welcome').is_visible()
+    assert page.locator('#admin-email').inner_text()=='jaruwanpengsiri@gmail.com'
     assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
     assert page.locator('#report').inner_text().count('PNI Modified 1.000')==7
     page.locator('#group').select_option(groups[1])

@@ -4,6 +4,11 @@ import {stats,valid,safe} from './stats.js'
 const el=id=>document.getElementById(id)
 const message=t=>el('status').textContent=t
 let token=''
+function welcome(email=''){
+ el('admin-email').textContent=email
+ el('admin-welcome').hidden=!email
+ el('admin-label').hidden=!!email
+}
 const headers=['UTC','กลุ่ม','consent_v1',...keys,'ข้อเสนอแนะ']
 function add(parent,tag,text){
  const n=document.createElement(tag)
@@ -25,7 +30,9 @@ function bar(c,label,value,max){
 async function getRows(){
  const r=await fetch('/api/admin',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'})
  if(!r.ok)throw Error()
- return (await r.json()).rows
+ const data=await r.json()
+ welcome(typeof data.admin==='string'?data.admin:'')
+ return data.rows
 }
 function show(raw){
  const all=raw.filter(valid),rows=all.filter(r=>!el('group').value||r[1]===el('group').value)
@@ -100,6 +107,7 @@ async function load(format){
      download(new Blob([await book.xlsx.writeBuffer()]),'xlsx')
    }
  }catch{
+   welcome()
    el('report').replaceChildren();el('tools').hidden=true;el('google').hidden=false
    message('ตรวจสิทธิ์หรือโหลดข้อมูลไม่สำเร็จ กรุณาลงชื่อเข้าใช้อีกครั้ง')
  }
@@ -109,7 +117,7 @@ el('group').onchange=()=>load()
 el('csv').onclick=()=>load('csv')
 el('excel').onclick=()=>load('xlsx')
 el('logout').onclick=()=>location.replace('/')
-window.onpagehide=()=>{token='';el('report').replaceChildren()}
+window.onpagehide=()=>{token='';welcome();el('report').replaceChildren()}
 async function start(){
  const {client}=await (await fetch('/api/client')).json()
  if(!client)throw Error()

@@ -1,4 +1,8 @@
 {% extends 'base.html' %}
+{% block nav_actions %}
+<span id="admin-label" class="chip">ผู้ดูแล</span>
+<p id="admin-welcome" class="admin-welcome" hidden><strong>ยินดีต้อนรับ</strong><span id="admin-email"></span></p>
+{% endblock %}
 {% block body %}
 <section class="card"><h1 class="h2">สรุปผลเพื่อพัฒนาหลักสูตร</h1>
 <p role="status" id="status">กำลังตรวจการเชื่อมต่อ…</p><div id="google"></div>

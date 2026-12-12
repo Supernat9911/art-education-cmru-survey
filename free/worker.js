@@ -58,6 +58,6 @@ export default {async fetch(req,env){
   }else return reply({},404)
   try{
     const data=await sheets(env,message)
-    return reply(message.action==='read'?data:{ok:true})
+    return reply(message.action==='read'?{...data,admin:message.email}:{ok:true})
   }catch{return reply({},502)}
 }}
