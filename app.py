@@ -56,9 +56,26 @@ google_login = OAuth(app).register(
     client_kwargs={'scope': 'openid email'})
 
 EMAIL = re.compile(r'[^@\s,]+@[^@\s,]+\.[^@\s,]+')
-admins = {v.strip().lower() for v in env('ADMIN_EMAILS', '').split(',') if v.strip()}
+
+
+def canon(email):
+    """รูปแบบมาตรฐานของอีเมลสำหรับเทียบสิทธิ์: Gmail ไม่สนจุดและส่วน +tag
+    (first.last@gmail.com = firstlast+x@googlemail.com เป็นกล่องเดียวกัน)"""
+    email = str(email or '').strip().lower()
+    local, _, domain = email.rpartition('@')
+    if domain in ('gmail.com', 'googlemail.com') and local:
+        return local.split('+', 1)[0].replace('.', '') + '@gmail.com'
+    return email
+
+
+admins = {canon(v) for v in env('ADMIN_EMAILS', '').split(',') if v.strip()}
 if not admins or not all(EMAIL.fullmatch(v) for v in admins):
     admins = set()
+
+
+def mask(email):
+    local, _, domain = email.partition('@')
+    return (local[:2] + '•' * max(1, len(local) - 3) + local[-1:] if len(local) > 2 else local[:1] + '•') + '@' + domain
 
 # ---------------------------------------------------------------- แบบสอบถาม (คงเดิม)
 groups = ['ผู้ใช้บัณฑิตและครูศิลปศึกษา', 'นักศึกษาและศิษย์เก่า', 'ผู้ทรงคุณวุฒิและผู้มีส่วนได้ส่วนเสีย']
@@ -451,7 +468,7 @@ def callback():
         log.info('OAuth callback rejected: %s', exc.error)
         session.clear()
         abort(403, description='การเข้าสู่ระบบถูกยกเลิกหรือหมดอายุ โปรดลองใหม่อีกครั้ง')
-    email = str(user.get('email', '')).lower()
+    email = canon(user.get('email'))
     session.clear()
     if user.get('email_verified') is not True or email not in admins:
         log.info('admin login denied')
@@ -609,4 +626,6 @@ def check_command():
     """ตรวจว่าค่าตั้งครบหรือไม่ (แสดงเฉพาะชื่อค่าที่ขาด)"""
     miss = missing_config()
     print('พร้อมใช้งาน' if not miss else 'ยังขาด: ' + ', '.join(miss))
+    for e in sorted(admins):
+        print('  ผู้ดูแล:', mask(e))
     print(f'ผู้ดูแลที่ตั้งไว้: {len(admins)} บัญชี · แท็บชีต: {SHEET_TAB} · Redis: {"ใช้" if env("REDIS_URL") else "ไม่ใช้ (memory)"}')

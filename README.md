@@ -39,6 +39,36 @@
    ลงทะเบียน Authorized redirect URI = `PUBLIC_URL/callback` เก็บ `CLIENT_ID` / `CLIENT_SECRET` ใน Secret Manager
    ผู้ดูแลต้องกดยินยอมเองครั้งแรก ตรวจนโยบาย Workspace และเผยแพร่ OAuth app ตามที่ Google กำหนดก่อนเปิดจริง
 
+## เชื่อม Google Login สำหรับผู้ดูแล (Gmail) — ทีละขั้น
+ใช้ได้ทั้ง Gmail ส่วนตัวและบัญชีมหาวิทยาลัย ระบบขอเฉพาะ `openid email` (ไม่ขอเข้าถึง Gmail, Drive หรือข้อมูลอื่น)
+
+1. **กำหนด URL ก่อน** ใช้ URL ของ Cloud Run ซึ่งคาดเดาได้ล่วงหน้า
+   `https://cmru-survey-[PROJECT_NUMBER].asia-southeast1.run.app` (PROJECT_NUMBER ดูที่หน้า Dashboard ของโปรเจกต์)
+   หรือโดเมนของมหาวิทยาลัยที่จะ map ไว้ ค่านี้คือ `PUBLIC_URL`
+2. **Google Auth Platform → Branding** ตั้งชื่อแอปและอีเมลติดต่อ ถ้าใช้โดเมนของตนเองให้เพิ่มใน Authorized domains
+3. **Audience** เลือก *External* (จำเป็นสำหรับ Gmail) สถานะ *Testing* ใช้งานจริงได้ เพราะแอปขอเฉพาะ openid/email
+   — Google ไม่บังคับ verify และไม่จำกัดผู้ใช้ทดสอบสำหรับ scope ระดับนี้ จะเพิ่มอีเมลผู้ดูแลใน Test users ด้วยก็ได้
+4. **Data Access** เพิ่ม scope `openid` และ `.../auth/userinfo.email` เท่านั้น
+5. **Clients → Create client → Web application**
+   Authorized redirect URI = `PUBLIC_URL/callback` ต้องตรงทุกตัวอักษร (https, ไม่มี / ท้าย)
+   ไม่ต้องใส่ Authorized JavaScript origins
+6. นำ Client ID / Client secret ไปเก็บใน Secret Manager เป็น `CLIENT_ID`, `CLIENT_SECRET`
+7. ตั้ง `ADMIN_EMAILS` = อีเมลผู้ดูแลทุกคนคั่นด้วย comma **เก็บใน Secret Manager ไม่ใส่ใน Git**
+   Gmail ไม่สนจุดและ +tag (`first.last@gmail.com` = `firstlast@gmail.com`) ระบบเทียบให้อัตโนมัติ
+   ตรวจด้วย `flask --app app check` จะแสดงอีเมลแบบปิดบางส่วนให้ตรวจการสะกด
+8. ทดสอบ: เปิด `PUBLIC_URL/login` ด้วยบัญชีผู้ดูแลแต่ละคน → ต้องเข้า /admin ได้
+   ด้วยบัญชีอื่น → ต้องได้ “บัญชี Google นี้ไม่ได้รับสิทธิ์ผู้ดูแล” (403)
+
+**อาการที่พบบ่อย**
+| ข้อความ | สาเหตุ / วิธีแก้ |
+|---|---|
+| `Error 400: redirect_uri_mismatch` | redirect URI ใน Client ไม่ตรงกับ `PUBLIC_URL/callback` (http/https, โดเมน, / ท้าย) |
+| `Error 401: invalid_client` | `CLIENT_ID`/`CLIENT_SECRET` ผิดหรือสลับกัน |
+| `access_denied` / “Access blocked” | Audience เป็น Internal (ใช้ได้เฉพาะบัญชีใน Workspace เดียวกัน) → เปลี่ยนเป็น External |
+| ล็อกอินแล้วได้ 403 ไม่ได้รับสิทธิ์ | อีเมลไม่อยู่ใน `ADMIN_EMAILS` หรือสะกดผิด — ดูด้วย `flask --app app check` |
+| “การเข้าสู่ระบบถูกยกเลิกหรือหมดอายุ” | กดยกเลิกที่หน้า Google, เปิดหน้า login ค้างนาน หรือคุกกี้ถูกบล็อก → ลองใหม่ |
+| /login ได้ 503 | ค่าตั้งยังไม่ครบ หรือ `PUBLIC_URL` ไม่ใช่ https |
+
 ## ค่าตั้ง (environment)
 ดูตัวอย่างทั้งหมดใน [`.env.example`](.env.example) — ค่าบังคับ: `ADMIN_EMAILS`, `SHEET_ID`, `CLIENT_ID`, `CLIENT_SECRET`,
 `PUBLIC_URL` (https), `SECRET_KEY` (≥ 32 ตัวอักษร), `NOTICE` · ไม่บังคับ: `SHEET_TAB`, `REDIS_URL`, `TRUSTED_PROXIES`

@@ -238,6 +238,23 @@ class LoginPermissionTests(Base):
         self.assertEqual(sheet.call_count, 2)
 
 
+class GmailMatchTests(Base):
+    def test_canon(self):
+        self.assertEqual(a.canon(' First.Last+admin@GoogleMail.com '), 'firstlast@gmail.com')
+        self.assertEqual(a.canon('first.last@cmru.ac.th'), 'first.last@cmru.ac.th')  # โดเมนอื่นไม่ตัดจุด
+        self.assertEqual(a.mask('firstlast@gmail.com'), 'fi••••••t@gmail.com')
+
+    @patch('app.admins', {a.canon('Art.Admin@gmail.com')})
+    @patch('app.ready', return_value=True)
+    @patch.object(a.google_login, 'authorize_access_token')
+    def test_gmail_dot_variants_log_in(self, token, ready):
+        for email, code in [('artadmin@gmail.com', 302), ('art.admin+x@googlemail.com', 302),
+                            ('art.admin@gmail.co', 403), ('artadmin@cmru.ac.th', 403)]:
+            token.return_value = {'userinfo': {'email': email, 'email_verified': True}}
+            c = a.app.test_client()
+            self.assertEqual(c.get('/callback').status_code, code, email)
+
+
 class SheetTests(unittest.TestCase):
     def setUp(self):
         a._header_ok = False
