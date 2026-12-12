@@ -51,7 +51,10 @@ def sheet(row=None):
    return [r[:15]+[r[15] if len(r)>15 else ''] for r in values[1:] if r]
 @app.after_request
 def security(r):
- r.headers.update({'Cache-Control':'no-store','Content-Security-Policy':"default-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Strict-Transport-Security':'max-age=31536000'})
+ ancestors="'none'"
+ if not ready() and request.method in ('GET','HEAD') and request.endpoint in ('home','survey','example'):
+  ancestors="https://chatgpt.com https://chat.openai.com https://chatgpt.site https://*.chatgpt.site"
+ r.headers.update({'Cache-Control':'no-store','Content-Security-Policy':f"default-src 'self'; frame-ancestors {ancestors}; base-uri 'none'; form-action 'self'",'Referrer-Policy':'no-referrer','X-Content-Type-Options':'nosniff','Strict-Transport-Security':'max-age=31536000'})
  return r
 @app.before_request
 def protect():

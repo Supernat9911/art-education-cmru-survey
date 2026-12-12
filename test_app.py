@@ -71,3 +71,12 @@ class Tests(unittest.TestCase):
    self.assertIn('บันทึกคำตอบแล้ว',self.c.get('/thanks').text)
    self.assertEqual(self.c.get('/thanks').status_code,302)
    self.assertEqual(self.c.post(path,data=data).status_code,403)
+ def test_preview_frames(self):
+  def policy(path):
+   return self.c.get(path).headers['Content-Security-Policy']
+  with patch('app.ready',return_value=False):
+   for path in ['/','/example','/survey/0']:
+    self.assertIn('frame-ancestors https://chatgpt.com ',policy(path))
+   self.assertIn("frame-ancestors 'none'",policy('/admin'))
+  with patch('app.ready',return_value=True):
+   self.assertIn("frame-ancestors 'none'",policy('/'))
