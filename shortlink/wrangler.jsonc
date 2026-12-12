@@ -1,0 +1,12 @@
+{
+  // Cloudflare Worker for the short links. "name" must match the Worker's name in the dashboard.
+  "name": "artedu-cmru",
+  "main": "src/index.js",
+  "compatibility_date": "2025-01-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  // TARGET_URL is set in the dashboard (Settings -> Variables and secrets).
+  // keep_vars stops each deploy from deleting it.
+  "keep_vars": true,
+  "observability": { "enabled": false }
+}

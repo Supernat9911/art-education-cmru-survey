@@ -1,4 +1,4 @@
-# ลิงก์สั้นผ่าน Cloudflare Pages (ฟรี)
+# ลิงก์สั้นผ่าน Cloudflare Workers หรือ Pages (ฟรี)
 
 แอปจริงยังรันบน Cloud Run ส่วนนี้ทำหน้าที่ **ส่งต่อ (redirect)** จากลิงก์สั้นไปยังแอปจริงเท่านั้น
 ไม่เก็บข้อมูลใด ๆ และไม่มีที่อยู่จริงของแอปอยู่ใน repo (ตั้งใน Cloudflare เป็นตัวแปร `TARGET_URL`)
@@ -13,17 +13,30 @@
 | `/qr` | หน้าลิงก์และ QR Code ของผู้ดูแล |
 | อื่น ๆ | หน้าแรก |
 
-## ตั้งค่าใน Cloudflare (ครั้งเดียว)
+## แบบ Worker (แนะนำ) · ตั้งค่าครั้งเดียว
 
-1. Workers & Pages → Create → **Pages** → Connect to Git → เลือก repo นี้
-2. Production branch `main` · Framework preset **None** · Build command เว้นว่าง
-   · **Root directory `shortlink`** · Build output directory `public`
-3. หลังสร้างโปรเจกต์: Settings → Variables and secrets → Add (Production)
-   `TARGET_URL` = ที่อยู่ Cloud Run เช่น `https://cmru-survey-123456789012.asia-southeast1.run.app`
-4. Deployments → Retry deployment เพื่อให้ค่าใหม่มีผล
+ชื่อ Worker ต้องตรงกับ `"name"` ใน `wrangler.jsonc` (ตอนนี้คือ `artedu-cmru`)
 
-ถ้าเปิดแล้วเห็น "ยังไม่ได้ตั้งค่า TARGET_URL" แปลว่ายังไม่ได้ทำข้อ 3–4
+1. Workers & Pages → เปิด Worker `artedu-cmru` → Settings → **Build** → Git repository: **Connect** → เลือก repo นี้
+   (ถ้าสร้างใหม่: Create → Import a repository → เลือก repo นี้ ตั้งชื่อ `artedu-cmru`)
+2. Build configuration: Branch `main` · Build command เว้นว่าง · Deploy command `npx wrangler deploy`
+   · **Root directory `shortlink`**
+3. Settings → **Variables and secrets** → Add → Type Text · Name `TARGET_URL`
+   · Value = ที่อยู่ Cloud Run เช่น `https://cmru-survey-123456789012.asia-southeast1.run.app`
+   (`keep_vars` ใน `wrangler.jsonc` ทำให้ deploy ครั้งต่อไปไม่ลบค่านี้)
+4. Deployments → ตรวจว่าเวอร์ชันล่าสุดสำเร็จ (หรือ push ใหม่/กด Retry build)
+5. Settings → **Domains & Routes** → เปิด `workers.dev` → ที่อยู่จะเป็น `artedu-cmru.<ชื่อบัญชี>.workers.dev`
 
-ทดสอบในเครื่อง: `npx wrangler pages dev public --binding TARGET_URL=https://...run.app` (ในโฟลเดอร์ `shortlink`)
+## แบบ Pages (ทางเลือก)
+
+Workers & Pages → Create → แท็บ Pages → Connect to Git → Framework None · Build command เว้นว่าง
+· Root directory `shortlink` · Build output directory `public` · ตั้ง `TARGET_URL` เหมือนข้างบน แล้ว Retry deployment
+
+ถ้าเปิดแล้วเห็น "ยังไม่ได้ตั้งค่า TARGET_URL" แปลว่ายังไม่ได้ตั้งตัวแปรหรือยังไม่ได้ deploy ใหม่หลังตั้ง
+
+## ทดสอบในเครื่อง (ในโฟลเดอร์ `shortlink`)
+
+- Worker: `npx wrangler dev --var TARGET_URL:https://...run.app`
+- Pages: `npx wrangler pages dev public --binding TARGET_URL=https://...run.app`
 
 QR Code ในหน้า `/admin/share` ของแอปยังชี้ไปที่ลิงก์ Cloud Run ซึ่งใช้ได้ตามปกติ
