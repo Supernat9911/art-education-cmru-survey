@@ -1,0 +1,16 @@
+{% extends 'base.html' %}{% block body %}
+{% if done %}<section><h1>บันทึกคำตอบแล้ว</h1>ขอบคุณที่ร่วมพัฒนาหลักสูตรศิลปศึกษา <a href="/">กลับหน้าหลัก</a></section>
+{% elif g is undefined %}
+<article><small>CMRU &nbsp; / &nbsp; STAKEHOLDER SURVEY</small><h1>ร่วมออกแบบอนาคต<br>ครูศิลปะ</h1>แบ่งปันประสบการณ์เพื่อพัฒนาหลักสูตรศิลปศึกษา<br>6 สมรรถนะ &nbsp; · &nbsp; ไม่ต้องเข้าสู่ระบบ</article>
+<h2>เลือกบทบาทของคุณ</h2><div class="grid">{% for name in groups %}<a class="card" href="/survey/{{loop.index0}}"><b>0{{loop.index}}</b><h3>{{name}}</h3>{{['สะท้อนการทำงานในชั้นเรียน','บอกเล่าประสบการณ์เรียนและฝึกสอน','เสนอทิศทางของวิชาชีพ'][loop.index0]}}<strong>เริ่มตอบแบบสอบถาม　→</strong></a>{% endfor %}</div>
+{% if ready %}<details><summary>แชร์แบบสอบถาม</summary><a href="/qr.png" download><img src="/qr.png" alt="ดาวน์โหลด QR Code"></a><br>{{url}}/</details>{% endif %}
+{% else %}
+<a href="/">← เปลี่ยนกลุ่ม</a><h2>{{groups[g]}}</h2>
+<p>ประเมินความสามารถของบัณฑิตจาก{{['ประสบการณ์ทำงานร่วมกัน','ประสบการณ์ของคุณเอง','หลักฐานที่ท่านเคยพิจารณา'][g]}} เทียบกับระดับที่คาดหวังเมื่อสำเร็จการศึกษา เลือกทั้งสองระดับทุกข้อ จาก 1 น้อยที่สุด ถึง 5 มากที่สุด</p>
+<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
+{% for item in items %}{% set n=loop.index %}<section><b>{{n}} / 6　{{item[0]}}</b><h3>{{item[1]}}</h3>
+{% for k,label in [('D','ปัจจุบัน'),('I','คาดหวัง')] %}<fieldset><legend>{{label}}</legend>{% for i in range(1,6) %}<label><input required type="radio" name="PLO{{n}}_{{k}}" value="{{i}}">{{i}}</label>{% endfor %}</fieldset>{% endfor %}</section>{% endfor %}
+<section><label>{{prompts[g]}} (ไม่บังคับ)<textarea rows="5" name="feedback" maxlength="1200" placeholder="งดระบุชื่อ เบอร์โทร อีเมล หรือข้อมูลส่วนบุคคล"></textarea></label>
+<h3>การใช้ข้อมูล</h3>เก็บกลุ่มผู้ตอบ คะแนน ข้อเสนอแนะ เวลา และความยินยอมใน Google Sheets เพื่อพัฒนาหลักสูตร การตอบเป็นไปโดยสมัครใจ คุณออกได้ก่อนส่ง<p>{{notice or ''}}</p>
+<label><input type="checkbox" name="consent" value="yes" required> อ่านและยินยอมให้ใช้ข้อมูลตามประกาศข้างต้น</label></section><button {% if not ready %}disabled{% endif %}>ส่งคำตอบ →</button></form>
+{% endif %}{% endblock %}
