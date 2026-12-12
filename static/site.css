@@ -31,13 +31,3 @@ header nav img{display:block;width:413px;max-width:100%;height:auto;object-fit:c
 .pair label{display:grid;grid-template-columns:65px minmax(0,1fr) 40px;align-items:center;gap:10px;font-size:15px}
 .pair progress{height:22px;min-width:0}
 .pair label:last-child progress{accent-color:#087970}
-/* Visible strip of the 1920 x 1080 artwork: x 146–1826, y 374–742. */
-header nav>a:first-child:has(.wide-canvas){
- position:relative;overflow:hidden;aspect-ratio:1680/368;
- width:min(440px,100%);display:block
-}
-header nav img.wide-canvas{
- position:absolute;width:114.285714%;max-width:none;height:auto;
- left:-8.690476%;top:-101.630435%;margin:0
-}
-header nav:has(.wide-canvas){padding-block:clamp(8px,1vw,12px)}

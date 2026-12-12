@@ -67,7 +67,8 @@ def common():
  layout="banner"
  if logo_path.exists():
   with Image.open(logo_path) as im:
-   if abs(im.width/im.height-16/9)<0.01: layout="wide-canvas"
+   if abs(im.width/im.height-16/9)<0.01: layout="full"
+   elif abs(im.width/im.height-1719/553)<0.005: layout="strip"
  return dict(groups=groups,items=items,prompts=prompts,url=url,notice=env('NOTICE'),ready=ready(),logo=logo_path.exists(),logo_layout=layout,csrf=session.setdefault('csrf',secrets.token_hex(24)))
 @app.get('/')
 def home(): return render_template('index.html',g=None)
