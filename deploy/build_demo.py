@@ -48,7 +48,7 @@ BANNER = ('<p class="banner-note demo-note" role="status"><b>โหมดสา�
 def rewrite(html, gmap):
     html = html.replace('href="/static/', 'href="../static/').replace('src="/static/', 'src="../static/')
     html = re.sub(r'href="/admin\?group=([^"&]*)&amp;export=(xlsx|csv)"',
-                  lambda m: f'href="CMRU-survey-sample{gmap.get(m.group(1), "")}.{m.group(2)}" download', html)
+                  lambda m: f'href="ArtEd-CMRU-survey-sample{gmap.get(m.group(1), "")}.{m.group(2)}" download', html)
     html = re.sub(r'href="/admin\?group=([^"]*)"', lambda m: f'href="admin{gmap.get(m.group(1), "")}.html"', html)
     html = html.replace('href="/admin/share"', 'href="share.html"').replace('href="/admin"', 'href="admin.html"')
     html = html.replace('href="/login"', 'href="admin.html"')
@@ -102,7 +102,7 @@ def main():
             for fmt in ('xlsx', 'csv'):
                 res = c.get(f'/admin?group={q}&export={fmt}')
                 assert res.status_code == 200
-                (OUT / f'CMRU-survey-sample{suffix}.{fmt}').write_bytes(res.data)
+                (OUT / f'ArtEd-CMRU-survey-sample{suffix}.{fmt}').write_bytes(res.data)
     qr(OUT / 'qr.png', DEMO_URL + '/')
     for i in range(len(a.groups)):
         qr(OUT / f'qr-g{i}.png', f'{DEMO_URL}/survey-{i}.html')
