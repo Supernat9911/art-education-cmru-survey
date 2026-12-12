@@ -80,3 +80,17 @@ class Tests(unittest.TestCase):
    self.assertIn("frame-ancestors 'none'",policy('/admin'))
   with patch('app.ready',return_value=True):
    self.assertIn("frame-ancestors 'none'",policy('/'))
+ @patch('app.admins',{'one@example.org','two@example.org'})
+ @patch('app.ready',return_value=True)
+ @patch('app.sheet',return_value=[])
+ @patch.object(a.google_login,'authorize_access_token')
+ def test_login_permissions(self,token,sheet,ready):
+  for email,verified,allowed in [('one@example.org',True,True),('two@example.org',True,True),('third@example.org',True,False),('one@example.org',False,False)]:
+   token.return_value={'userinfo':{'email':email,'email_verified':verified}}
+   self.assertEqual(self.c.get('/callback').status_code,302 if allowed else 403)
+   self.assertEqual(self.c.get('/admin').status_code,200 if allowed else 403)
+   if allowed:
+    with self.c.session_transaction() as s: csrf=s['csrf']
+    self.c.post('/admin/logout',data={'csrf':csrf})
+    self.assertEqual(self.c.get('/admin').status_code,403)
+  self.assertEqual(sheet.call_count,2)
