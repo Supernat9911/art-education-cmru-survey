@@ -1,17 +1,102 @@
-{% extends 'base.html' %}{% block body %}
-{% if done %}<section><h1>บันทึกคำตอบแล้ว</h1>ขอบคุณที่ร่วมพัฒนาหลักสูตรศิลปศึกษา <a href="/">กลับหน้าหลัก</a></section>
+{% extends 'base.html' %}
+{% block title %}{% if g is not none and not done %}{{groups[g]}}{% else %}แบบสอบถามหลักสูตรศิลปศึกษา{% endif %}{% endblock %}
+{% block body %}
+{% if done %}
+<section class="card center narrow thanks">
+ <div class="check" aria-hidden="true"><svg viewBox="0 0 24 24" width="40" height="40"><path fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="m5 12.5 4.5 4.5L19 7.5"/></svg></div>
+ <h1 class="h2">บันทึกคำตอบแล้ว</h1>
+ <p class="muted">ขอบคุณที่ร่วมพัฒนาหลักสูตรศิลปศึกษา ความเห็นของคุณจะช่วยกำหนดทิศทางการพัฒนาครูศิลปะรุ่นต่อไป</p>
+ <div class="actions center"><a class="btn" href="/">กลับหน้าหลัก</a></div>
+</section>
+
 {% elif g is none %}
-<article><small>CMRU &nbsp; / &nbsp; STAKEHOLDER SURVEY</small><h1>ร่วมออกแบบอนาคต<br>ครูศิลปะ</h1>แบ่งปันประสบการณ์เพื่อพัฒนาหลักสูตรศิลปศึกษา<br>6 สมรรถนะ &nbsp; · &nbsp; ไม่ต้องเข้าสู่ระบบ</article>
-<h2>เลือกบทบาทของคุณ</h2><div class="grid">{% for name in groups %}<a class="card" href="/survey/{{loop.index0}}"><b>0{{loop.index}}</b><h3>{{name}}</h3>{{['สะท้อนการทำงานในชั้นเรียน','บอกเล่าประสบการณ์เรียนและฝึกสอน','เสนอทิศทางของวิชาชีพ'][loop.index0]}}<strong>เริ่มตอบแบบสอบถาม　→</strong></a>{% endfor %}</div>
-{% if ready %}<details><summary>แชร์แบบสอบถาม</summary><a href="/qr.png" download><img src="/qr.png" alt="ดาวน์โหลด QR Code"></a><br>{{url}}/</details>{% endif %}
+<section class="hero">
+ <p class="eyebrow light">CMRU · STAKEHOLDER SURVEY</p>
+ <h1>ร่วมออกแบบอนาคต<br>ครูศิลปะ</h1>
+ <p class="lead">แบ่งปันประสบการณ์เพื่อพัฒนาหลักสูตรศิลปศึกษา</p>
+ <ul class="facts">
+  <li><b>6</b> สมรรถนะ</li><li><b>~5</b> นาที</li><li>ไม่ต้องเข้าสู่ระบบ</li>
+ </ul>
+</section>
+
+<h2 class="section-title">เลือกบทบาทของคุณ</h2>
+<div class="grid roles">
+ {% for name in groups %}
+ <a class="role" href="/survey/{{loop.index0}}">
+  <span class="num">0{{loop.index}}</span>
+  <span class="role-text"><b class="role-name">{{name}}</b><span class="muted">{{group_desc[loop.index0]}}</span></span>
+  <span class="go">เริ่มตอบ <span aria-hidden="true">→</span></span>
+ </a>
+ {% endfor %}
+</div>
+
+<div class="grid steps">
+ <div class="step"><b>1</b><span>เลือกกลุ่มที่ตรงกับบทบาทของคุณ</span></div>
+ <div class="step"><b>2</b><span>ให้คะแนนระดับ <em>ปัจจุบัน</em> และ <em>ที่คาดหวัง</em> 6 ข้อ</span></div>
+ <div class="step"><b>3</b><span>เสนอแนะเพิ่มเติม (ไม่บังคับ) แล้วกดส่ง</span></div>
+</div>
+
+{% if ready %}
+<details class="card share">
+ <summary>แชร์แบบสอบถามด้วย QR Code</summary>
+ <div class="qr-row">
+  <img src="/qr.png" width="180" height="180" alt="QR Code ไปยังแบบสอบถาม">
+  <div><p class="mono">{{url}}/</p><a class="btn ghost small" href="/qr.png" download>ดาวน์โหลด QR Code</a></div>
+ </div>
+</details>
+{% endif %}
+
 {% else %}
-<a href="/">← เปลี่ยนกลุ่ม</a><h2>{{groups[g]}}</h2>
-<p>ประเมินความสามารถของบัณฑิตจาก{{['ประสบการณ์ทำงานร่วมกัน','ประสบการณ์ของคุณเอง','หลักฐานที่ท่านเคยพิจารณา'][g]}} เทียบกับระดับที่คาดหวังเมื่อสำเร็จการศึกษา เลือกทั้งสองระดับทุกข้อ จาก 1 น้อยที่สุด ถึง 5 มากที่สุด</p>
-<form method="post"><input type="hidden" name="csrf" value="{{csrf}}">
-<div class="tracker"><span aria-live="polite">ให้คะแนนแล้ว 0 จาก 12 รายการ</span><progress aria-label="ความคืบหน้า" value="0" max="12"></progress></div><script src="/static/form.js" defer></script>
-{% for item in items %}{% set n=loop.index %}<section><b>{{n}} / 6　{{item[0]}}</b><h3>{{item[1]}}</h3>
-{% for k,label in [('D','ปัจจุบัน'),('I','คาดหวัง')] %}<fieldset><legend>{{label}}</legend>{% for i in range(1,6) %}<label><input required type="radio" name="PLO{{n}}_{{k}}" value="{{i}}">{{i}}</label>{% endfor %}</fieldset>{% endfor %}</section>{% endfor %}
-<section><label>{{prompts[g]}} (ไม่บังคับ)<textarea rows="5" name="feedback" maxlength="1200" placeholder="งดระบุชื่อ เบอร์โทร อีเมล หรือข้อมูลส่วนบุคคล"></textarea></label>
-<h3>การใช้ข้อมูล</h3>เก็บกลุ่มผู้ตอบ คะแนน ข้อเสนอแนะ เวลา และความยินยอมใน Google Sheets เพื่อพัฒนาหลักสูตร การตอบเป็นไปโดยสมัครใจ คุณออกได้ก่อนส่ง<p>{{notice or ''}}</p>
-<label><input type="checkbox" name="consent" value="yes" required> อ่านและยินยอมให้ใช้ข้อมูลตามประกาศข้างต้น</label></section><button {% if not ready %}disabled{% endif %}>ส่งคำตอบ →</button></form>
-{% endif %}{% endblock %}
+<a class="back" href="/"><span aria-hidden="true">←</span> เปลี่ยนกลุ่ม</a>
+<header class="survey-head">
+ <p class="eyebrow">กลุ่มที่ {{g + 1}} จาก 3</p>
+ <h1 class="h2">{{groups[g]}}</h1>
+ <p class="muted">ประเมินความสามารถของบัณฑิตจาก{{group_basis[g]}} เทียบกับระดับที่คาดหวังเมื่อสำเร็จการศึกษา เลือกทั้งสองระดับทุกข้อ จาก 1 น้อยที่สุด ถึง 5 มากที่สุด</p>
+ <ol class="legend" aria-label="ความหมายของระดับคะแนน">{% for s in scale %}<li><b>{{loop.index}}</b>{{s}}</li>{% endfor %}</ol>
+</header>
+
+{% if errors %}<div class="alert" role="alert"><b>โปรดตรวจสอบก่อนส่งอีกครั้ง</b><ul>{% for e in errors %}<li>{{e}}</li>{% endfor %}</ul></div>{% endif %}
+
+<form method="post" class="survey" novalidate data-draft="cmru-draft-{{g}}">
+ <input type="hidden" name="csrf" value="{{csrf}}">
+ <div class="tracker" role="status">
+  <span aria-live="polite">ให้คะแนนแล้ว 0 จาก 12 รายการ</span>
+  <progress aria-label="ความคืบหน้า" value="0" max="12"></progress>
+ </div>
+ {% for item in items %}{% set n = loop.index %}
+ <section class="card question" id="q{{n}}">
+  <p class="eyebrow">ข้อ {{n}} / 6 · {{item[0]}}</p>
+  <h2 class="q-title">{{item[1]}}</h2>
+  {% for k, label, hint in [('D', 'ปัจจุบัน', 'บัณฑิตทำได้จริงในตอนนี้'), ('I', 'คาดหวัง', 'ระดับที่ควรเป็นเมื่อสำเร็จการศึกษา')] %}
+  {% set key = 'PLO%d_%s' % (n, k) %}
+  <fieldset class="rate rate-{{k}}">
+   <legend><b>{{label}}</b> <span class="muted">{{hint}}</span></legend>
+   <div class="options">
+   {% for i in range(1, 6) %}
+    <label title="{{scale[i-1]}}"><input required type="radio" name="{{key}}" value="{{i}}" {% if values.get(key) == i|string %}checked{% endif %}><span>{{i}}</span></label>
+   {% endfor %}
+   </div>
+  </fieldset>
+  {% endfor %}
+ </section>
+ {% endfor %}
+
+ <section class="card">
+  <label class="field" for="feedback"><b>{{prompts[g]}}</b> <span class="muted">(ไม่บังคับ)</span></label>
+  <textarea id="feedback" rows="5" name="feedback" maxlength="1200" placeholder="งดระบุชื่อ เบอร์โทร อีเมล หรือข้อมูลส่วนบุคคล">{{values.get('feedback', '')}}</textarea>
+  <p class="hint"><span class="pii-warn" hidden>ดูเหมือนมีอีเมลหรือเบอร์โทร โปรดลบออกก่อนส่ง · </span><span class="count">0</span> / 1,200 ตัวอักษร</p>
+ </section>
+
+ <section class="card consent">
+  <h2 class="h3">การใช้ข้อมูล</h2>
+  <p class="muted">เก็บกลุ่มผู้ตอบ คะแนน ข้อเสนอแนะ เวลา และความยินยอมใน Google Sheets เพื่อพัฒนาหลักสูตร การตอบเป็นไปโดยสมัครใจ คุณออกได้ก่อนส่ง</p>
+  {% if notice %}<p class="notice">{{notice}}</p>{% endif %}
+  <label class="check-row"><input type="checkbox" name="consent" value="yes" required> อ่านและยินยอมให้ใช้ข้อมูลตามประกาศข้างต้น</label>
+ </section>
+ <div class="submit-bar">
+  <button class="btn big" {% if not ready %}disabled{% endif %}>ส่งคำตอบ <span aria-hidden="true">→</span></button>
+ </div>
+</form>
+<script src="/static/form.js" defer></script>
+{% endif %}
+{% endblock %}

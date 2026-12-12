@@ -1,34 +1,100 @@
-# Art Education CMRU • รุ่นแยกสำหรับตรวจรับ
-ยังไม่ได้รวม Apps Script เดิม อย่าแทนที่ deployment เดิมหรือชี้ไปยังชีตข้อมูลเก่า วางโลโก้ PNG ต้นฉบับที่ static/logo.png แล้ว build ใหม่
+# Art Education CMRU • แบบสอบถามผู้มีส่วนได้ส่วนเสีย
+
+ระบบแบบสอบถามหลักสูตรศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่ สำหรับ 3 กลุ่ม
+(ผู้ใช้บัณฑิตและครูศิลปศึกษา · นักศึกษาและศิษย์เก่า · ผู้ทรงคุณวุฒิและผู้มีส่วนได้ส่วนเสีย)
+ประเมิน 6 สมรรถนะ ทั้งระดับ **ปัจจุบัน (D)** และ **คาดหวัง (I)** แล้ววิเคราะห์ Gap และ PNI Modified
+
+ยังไม่ได้รวม Apps Script เดิม อย่าแทนที่ deployment เดิมหรือชี้ไปยังชีตข้อมูลเก่า
+
+## ความสามารถ
+| ส่วน | รายละเอียด |
+|---|---|
+| แบบสอบถาม | 3 กลุ่ม × 6 ข้อ × (D, I) + ข้อเสนอแนะ · แถบความคืบหน้า · ไฮไลต์และเลื่อนไปข้อที่ยังไม่ตอบ · จำคำตอบชั่วคราวในแท็บ (sessionStorage) · กันกดส่งซ้ำ · ตรวจอีเมล/เบอร์โทรในข้อความ |
+| Google Sheets | บันทึกทีละแถวผ่าน Sheets API ด้วย service account · เขียนหัวตารางให้เองเมื่อชีตว่าง · ตรวจหัวตารางทุกครั้งที่อ่าน |
+| ผู้ดูแล | Google Login (OpenID) เฉพาะอีเมลใน `ADMIN_EMAILS` ที่ยืนยันแล้ว · ตรวจสิทธิ์ฝั่งเซิร์ฟเวอร์ทุกคำขอใต้ `/admin` · CSRF ทุก POST · session หมดอายุ 2 ชั่วโมง |
+| Dashboard | จำนวนผู้ตอบรายกลุ่ม · คำตอบรายวัน 14 วัน · KPI (D, I, Gap, PNI) · กรองรายกลุ่ม · ข้อเสนอแนะต้นฉบับ |
+| Gap Analysis | กราฟเปรียบเทียบค่าเฉลี่ย D กับ I รายข้อ พร้อม SD และ Gap = I − D |
+| PNI Modified | (I − D) / D เรียงลำดับความต้องการจำเป็น · ระดับความสำคัญ (สูง = PNI ≥ ค่าเฉลี่ย PNI) · ตาราง heatmap เปรียบเทียบรายกลุ่ม |
+| Export | Excel (Responses, Overview, Gap_PNI, PNI_by_group, Feedback, About) และ CSV UTF-8 · กันสูตรอันตราย (= + - @) |
+| QR Code | `/qr.png` หน้าหลัก และ `/qr.png?g=0..2` รายกลุ่ม · หน้า `/admin/share` สำหรับพิมพ์โปสเตอร์ |
+| UI | ฟอนต์ IBM Plex Sans Thai (โฮสต์เอง, OFL) · รองรับมือถือ · กราฟ SVG ฝั่งเซิร์ฟเวอร์ (ผ่าน CSP เข้มงวด) |
+
+## โลโก้
+วางไฟล์โลโก้ต้นฉบับ (PNG 1920×1080 พื้นขาว) ที่ `static/logo.png`
+ระบบจะตัดขอบขาวอัตโนมัติให้ได้อัตราส่วนจริงของตรา แล้วแสดงที่ `/logo.png` (และใช้เป็น favicon)
+ถ้ายังไม่มีไฟล์ จะแสดงชื่อหลักสูตรเป็นตัวอักษรแทน
 
 ## งานเจ้าของบัญชี Google
-1. สร้าง Google Cloud project เปิด Google Sheets API สร้าง service account เฉพาะแอป ไม่ต้องให้สิทธิ์ Editor ระดับโครงการ ใช้ attached identity หรือ Workload Identity ที่รองรับ Sheets scope หากใช้ไฟล์กุญแจ ให้ mount แบบอ่านอย่างเดียวไว้นอกโค้ดและตั้ง GOOGLE_APPLICATION_CREDENTIALS เป็น path ภายในเครื่องที่รัน ห้ามส่งกุญแจในแชต
-2. สร้าง Google Sheets ใหม่แบบ Restricted แชร์ Editor เฉพาะ service account เก็บ ID ระหว่าง /d/ และ /edit เป็น SHEET_ID ตั้งชื่อแท็บ Responses แล้วใส่หัว A1:P1 ตามนี้โดยแยกด้วย comma
+1. **Google Cloud project** เปิด Google Sheets API สร้าง service account เฉพาะแอป (ไม่ต้องให้สิทธิ์ Editor ระดับโครงการ)
+   ใช้ attached identity บน Cloud Run หรือ Workload Identity ถ้าจำเป็นต้องใช้ไฟล์กุญแจ ให้ mount แบบอ่านอย่างเดียวนอกโค้ด
+   แล้วตั้ง `GOOGLE_APPLICATION_CREDENTIALS` **ห้ามส่งกุญแจในแชตหรือ commit ลง Git**
+2. **Google Sheets** สร้างชีตใหม่แบบ Restricted แชร์ Editor เฉพาะอีเมล service account
+   ตั้งชื่อแท็บ `Responses` เก็บ ID (ส่วนระหว่าง `/d/` และ `/edit`) เป็น `SHEET_ID`
+   แถวหัวตารางจะถูกเขียนให้อัตโนมัติเมื่อมีคำตอบแรก หรือใส่เองที่ A1:P1:
 
-UTC,group,consent_v1,PLO1_D,PLO1_I,PLO2_D,PLO2_I,PLO3_D,PLO3_I,PLO4_D,PLO4_I,PLO5_D,PLO5_I,PLO6_D,PLO6_I,feedback
+       UTC,group,consent_v1,PLO1_D,PLO1_I,PLO2_D,PLO2_I,PLO3_D,PLO3_I,PLO4_D,PLO4_I,PLO5_D,PLO5_I,PLO6_D,PLO6_I,feedback
 
-3. ใน Google Auth Platform ตั้ง Branding, Audience เป็น External เพื่อรองรับ Gmail และบัญชีมหาวิทยาลัย เลือก openid email เพิ่ม บัญชีผู้ดูแลสองบัญชี เป็น test users สร้าง OAuth Client แบบ Web application ลงทะเบียน redirect URI ตรงกับ PUBLIC_URL ตามด้วย /callback จัดเก็บ CLIENT_ID และ CLIENT_SECRET ใน secret manager ผู้ดูแลทั้งสองต้องกดยินยอมเองครั้งแรก ตรวจนโยบาย Workspace และเผยแพร่ OAuth app ตามที่ Google กำหนดก่อนเปิดจริง
+3. **Google Auth Platform** ตั้ง Branding, Audience = External (รองรับ Gmail และบัญชีมหาวิทยาลัย) scope `openid email`
+   เพิ่มบัญชีผู้ดูแลเดิมเป็น test users สร้าง OAuth Client แบบ *Web application*
+   ลงทะเบียน Authorized redirect URI = `PUBLIC_URL/callback` เก็บ `CLIENT_ID` / `CLIENT_SECRET` ใน Secret Manager
+   ผู้ดูแลต้องกดยินยอมเองครั้งแรก ตรวจนโยบาย Workspace และเผยแพร่ OAuth app ตามที่ Google กำหนดก่อนเปิดจริง
 
-## ติดตั้ง
-ใช้ Python 3.12 ในโฟลเดอร์ที่แตกไฟล์
+## ค่าตั้ง (environment)
+ดูตัวอย่างทั้งหมดใน [`.env.example`](.env.example) — ค่าบังคับ: `ADMIN_EMAILS`, `SHEET_ID`, `CLIENT_ID`, `CLIENT_SECRET`,
+`PUBLIC_URL` (https), `SECRET_KEY` (≥ 32 ตัวอักษร), `NOTICE` · ไม่บังคับ: `SHEET_TAB`, `REDIS_URL`, `TRUSTED_PROXIES`
+ระบบจะไม่เปิดรับคำตอบและไม่เปิด /login จนกว่าค่าบังคับครบ ตรวจได้ด้วย `flask --app app check` (แสดงเฉพาะชื่อค่าที่ขาด)
+
+## รันและทดสอบในเครื่อง
+ใช้ Python 3.12
 
     python -m venv .venv
     .venv/bin/python -m pip install -r requirements.txt
     .venv/bin/python -m unittest -v
     .venv/bin/python -m flask --app app run --port 3000
 
-เปิด http://localhost:3000 ดูแบบฟอร์ม การส่งจะถูกปิดจนตั้งค่าครบ
-สำหรับเซิร์ฟเวอร์ Linux สร้างไฟล์ /etc/cmru.env แบบ chmod 600 บรรทัดละ KEY=value ใส่ ADMIN_EMAILS (อีเมลผู้ดูแลที่กำหนดทั้งสองบัญชีคั่นด้วย comma ห้ามเว้นว่าง), SHEET_ID, CLIENT_ID, CLIENT_SECRET, PUBLIC_URL (https ที่ไม่มี / ท้าย), SECRET_KEY (openssl rand -hex 32), REDIS_URL (rediss:// สำหรับ Redis ส่วนตัว), NOTICE (ประกาศภาษาไทยที่อนุมัติแล้ว) และ GOOGLE_APPLICATION_CREDENTIALS=/run/identity.json หากใช้กุญแจ
+เปิด http://localhost:3000 ดูแบบฟอร์ม (การส่งจะถูกปิดจนตั้งค่าครบ) และ http://localhost:3000/example ดูตัวอย่างกราฟ
+
+## Deploy
+### Cloud Run (แนะนำ)
+แทนค่าในวงเล็บเหลี่ยมด้วยของจริง เก็บความลับใน Secret Manager เท่านั้น
+
+    gcloud run deploy cmru-survey --source . --region asia-southeast1 \
+      --service-account [SA_EMAIL] --allow-unauthenticated \
+      --set-env-vars SHEET_TAB=Responses,TRUSTED_PROXIES=1,PUBLIC_URL=[https://...] \
+      --set-secrets ADMIN_EMAILS=admin-emails:latest,SHEET_ID=sheet-id:latest,CLIENT_ID=oauth-client-id:latest,CLIENT_SECRET=oauth-client-secret:latest,SECRET_KEY=flask-secret:latest,NOTICE=privacy-notice:latest
+
+จากนั้นนำ URL ที่ได้ (หรือโดเมนที่ map ไว้) ไปตั้งเป็น `PUBLIC_URL` และ redirect URI ของ OAuth
+หากรันมากกว่า 1 instance ให้ตั้ง `REDIS_URL` เพื่อใช้โควตาคำขอร่วมกัน
+
+### เซิร์ฟเวอร์ Linux + Docker
+สร้าง `/etc/cmru.env` (chmod 600) ตาม `.env.example`
 
     docker build -t cmru-survey .
     docker run -d --restart unless-stopped --env-file /etc/cmru.env -v /etc/cmru-identity.json:/run/identity.json:ro -p 127.0.0.1:3000:3000 cmru-survey
 
-ให้ UID 65532 อ่านกุญแจได้เฉพาะที่จำเป็น กรณีใช้ attached identity ตัด -v และตัวแปรกุญแจออก ตั้ง reverse proxy HTTPS ไป 127.0.0.1:3000 จำกัดคำขอที่ edge ปิด log query string ของ /callback และ body ทั้งหมด ตรวจ remote_addr ให้ถูกต้องหลัง proxy ก่อนเปิด เพราะหากทุกคนใช้ IP เดียวจะติดโควตาร่วมกัน ใช้ ProxyFix เฉพาะเมื่อรู้จำนวน proxy ที่เชื่อถือได้และปิดทางเข้าโดยตรง
+ให้ UID 65532 อ่านกุญแจได้เฉพาะที่จำเป็น กรณีใช้ attached identity ตัด `-v` และตัวแปรกุญแจออก
+ตั้ง reverse proxy HTTPS ไป 127.0.0.1:3000 แล้วตั้ง `TRUSTED_PROXIES=1` จำกัดคำขอที่ edge
+ปิด log query string ของ `/callback` และ body ทั้งหมด ตรวจ `/healthz` สำหรับ health check
 
 ## ตรวจรับก่อนแจก
-แยก staging ใช้ชีตเปล่าและ OAuth redirect ของ staging ทดสอบทั้งสามกลุ่มด้วยเบราว์เซอร์ส่วนตัวและมือถือ ตรวจเพิ่มครั้งละหนึ่งแถว ทดสอบ /login สองบัญชีและบัญชีที่สามต้องเข้าไม่ได้ ตรวจ logout และ /admin?export=csv หลังออกต้องได้ 403 เทียบ Excel กับชีต ทดสอบเพิกถอนสิทธิ์ชีตต้องไม่แสดงผลสำเร็จ สแกน /qr.png ให้เข้า PUBLIC_URL/ แล้วค่อยใช้ค่าจริงกับชีตใหม่ที่ไม่มีข้อมูลทดสอบ ห้ามนำข้อมูลทดสอบไปรายงาน
+- แยก staging ใช้ชีตเปล่าและ OAuth redirect ของ staging
+- ทดสอบทั้งสามกลุ่มด้วยเบราว์เซอร์ส่วนตัวและมือถือ ตรวจว่าชีตเพิ่มครั้งละหนึ่งแถว
+- ทดสอบ `/login` ด้วยบัญชีผู้ดูแลทุกบัญชี และบัญชีอื่นต้องเข้าไม่ได้ (403)
+- ตรวจ logout แล้ว `/admin?export=csv` ต้องได้ 403
+- เปิดไฟล์ Excel เทียบกับชีต · ทดสอบเพิกถอนสิทธิ์ชีตต้องไม่แสดงผลสำเร็จ (ได้ 503)
+- สแกน QR ทุกอันให้เข้า `PUBLIC_URL` ถูกหน้า แล้วค่อยใช้ค่าจริงกับชีตใหม่ที่ไม่มีข้อมูลทดสอบ ห้ามนำข้อมูลทดสอบไปรายงาน
 
 ## ข้อมูลและการวิเคราะห์
-ให้ DPO ตรวจฐานกฎหมาย ความสมัครใจ การถอนความยินยอม ข้อจำกัดการตามหาคำตอบที่ไม่มีชื่อ ผู้ควบคุม ช่องทางใช้สิทธิ์ ผู้รับข้อมูล Google และผู้ให้บริการ การโอนข้อมูล คุกกี้ IP และระยะเก็บใน NOTICE ก่อนใช้ เก็บสำเนาประกาศ v1 แยกต่างหาก กำหนดผู้รับผิดชอบลบชีต สำเนา export และ log ตามกำหนดด้วยตนเอง ตรวจข้อความอิสระก่อนเผยแพร่ การกรองอีเมลและตัวเลขไม่ครอบคลุมข้อมูลบุคคลทุกแบบ
+ให้ DPO ตรวจฐานกฎหมาย ความสมัครใจ การถอนความยินยอม ข้อจำกัดการตามหาคำตอบที่ไม่มีชื่อ ผู้ควบคุม ช่องทางใช้สิทธิ์
+ผู้รับข้อมูล Google และผู้ให้บริการ การโอนข้อมูล คุกกี้ IP และระยะเก็บใน NOTICE ก่อนใช้ เก็บสำเนาประกาศ v1 แยกต่างหาก
+กำหนดผู้รับผิดชอบลบชีต สำเนา export และ log ตามกำหนดด้วยตนเอง ตรวจข้อความอิสระก่อนเผยแพร่
+การกรองอีเมลและตัวเลขไม่ครอบคลุมข้อมูลบุคคลทุกแบบ
 
-ร่างอิง OECD Learning Compass 2030 ด้านการสร้างคุณค่า การจัดการความขัดแย้ง ความรับผิดชอบ และ learner agency เชื่อม OBE ผ่านพฤติกรรมและหลักฐาน ให้คณะกรรมการตรวจ GA/PLO และทดลองเครื่องมือก่อนใช้ ไม่ใช่แบบวัดมาตรฐาน OECD คำนวณค่าเฉลี่ยรายข้อจากชุดที่เลือก Gap = I-D และ PNI Modified = (I-D)/D เปรียบเทียบก่อนปัดเศษ นับชุดคำตอบ ผู้ตอบซ้ำได้ การสังเคราะห์จับคำสำคัญและเสนอวิธีประเมินที่กำหนดไว้ล่วงหน้า ไม่ตีความเจตนา ควรอ่านคำตอบจริงทุกครั้ง
+ร่างอิง OECD Learning Compass 2030 ด้านการสร้างคุณค่า การจัดการความขัดแย้ง ความรับผิดชอบ และ learner agency
+เชื่อม OBE ผ่านพฤติกรรมและหลักฐาน ให้คณะกรรมการตรวจ GA/PLO และทดลองเครื่องมือก่อนใช้ ไม่ใช่แบบวัดมาตรฐาน OECD
+
+- ค่าเฉลี่ยรายข้อคำนวณจากชุดที่เลือก (ทุกกลุ่มหรือรายกลุ่ม) · SD เป็นส่วนเบี่ยงเบนมาตรฐานของประชากร
+- Gap = I − D · PNI Modified = (I − D) / D เปรียบเทียบก่อนปัดเศษ
+- แถวในชีตที่ข้อมูลไม่ครบหรือคะแนนผิดช่วงจะถูกข้ามและแจ้งจำนวนบนแดชบอร์ด
+- นับเป็นชุดคำตอบ ผู้ตอบซ้ำได้
+- การสังเคราะห์จับคำสำคัญและเสนอวิธีประเมินที่กำหนดไว้ล่วงหน้า ไม่ตีความเจตนา ควรอ่านคำตอบจริงทุกครั้ง

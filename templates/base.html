@@ -1,4 +1,37 @@
-<!doctype html><html lang="th"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>ศิลปศึกษา • CMRU</title><link rel="stylesheet" href="/static/site.css">
-<header><nav><a href="/">{% if logo %}<img class="{{logo_layout}}" src="/static/logo.png" alt="ศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่">{% else %}<b>ART EDUCATION  /  CMRU</b><br>ศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่{% endif %}</a>
-{% if session.email %}<form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{csrf}}"><button>ออกจากระบบ</button></form>{% elif ready %}<a href="/login">ผู้ดูแล · Google</a>{% endif %}</nav></header>
-<main>{% if not ready %}<p>อยู่ระหว่างตั้งค่าระบบ • ยังไม่เปิดรับคำตอบ</p>{% endif %}{% block body %}{% endblock %}</main></html>
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#3a1a86">
+<meta name="description" content="แบบสอบถามผู้มีส่วนได้ส่วนเสีย หลักสูตรศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่">
+<title>{% block title %}แบบสอบถามหลักสูตรศิลปศึกษา{% endblock %} • Art Education CMRU</title>
+<link rel="preload" href="/static/fonts/plex-thai-thai-400.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/site.css">
+{% if logo %}<link rel="icon" href="/logo.png">{% endif %}
+</head>
+<body class="{% block bodyclass %}{% endblock %}">
+<a class="skip" href="#main">ข้ามไปยังเนื้อหา</a>
+<header class="site-header">
+ <nav class="wrap">
+  <a class="brand" href="/" aria-label="หน้าแรก ศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่">
+   {% if logo %}<img class="logo" src="/logo.png" width="{{logo.w}}" height="{{logo.h}}" alt="หลักสูตรศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่ · Art Education CMRU">
+   {% else %}<span class="wordmark"><b>ART EDUCATION CMRU</b><span>หลักสูตรศิลปศึกษา มหาวิทยาลัยราชภัฏเชียงใหม่</span></span>{% endif %}
+  </a>
+  <div class="nav-actions">
+   {% if is_admin %}
+    <a class="chip" href="/admin">แดชบอร์ด</a>
+    <form method="post" action="/admin/logout"><input type="hidden" name="csrf" value="{{csrf}}"><button class="btn ghost small">ออกจากระบบ</button></form>
+   {% elif ready %}
+    <a class="chip" href="/login" aria-label="เข้าสู่ระบบผู้ดูแลด้วย Google"><svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16"><path fill="currentColor" d="M12 12a5 5 0 1 0 0-10 5 5 0 0 0 0 10Zm0 2c-4.4 0-8 2.2-8 5v1h16v-1c0-2.8-3.6-5-8-5Z"/></svg><span class="chip-text">ผู้ดูแล</span></a>
+   {% endif %}
+  </div>
+ </nav>
+</header>
+<main id="main" class="wrap">
+{% if not ready %}<p class="banner-note" role="status">อยู่ระหว่างตั้งค่าระบบ • ยังไม่เปิดรับคำตอบ</p>{% endif %}
+{% block body %}{% endblock %}
+</main>
+<footer class="site-footer"><div class="wrap">หลักสูตรศึกษาศาสตรบัณฑิต สาขาวิชาศิลปศึกษา · มหาวิทยาลัยราชภัฏเชียงใหม่</div></footer>
+</body>
+</html>

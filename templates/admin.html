@@ -1,12 +1,114 @@
-{% extends 'base.html' %}{% block body %}
-<h1>ภาพรวมการสำรวจ · {{counts|sum}} ชุด</h1>
-<section>{% for name in groups %}<p><a href="/admin?group={{name|urlencode}}">{{name}}</a> · {{counts[loop.index0]}}<br><progress aria-label="{{name}}" value="{{counts[loop.index0]}}" max="{{counts|sum or 1}}"></progress></p>{% endfor %}<a href="/admin">ดูทุกกลุ่ม</a></section>
-<h2>{{group or 'ทุกกลุ่ม'}} · {{rows|length}} ชุด</h2>
-{% for fmt in ['csv','xlsx'] %}<a href="/admin?group={{group|urlencode}}&export={{fmt}}">ดาวน์โหลด {{fmt|upper}}</a>　{% endfor %}
-{% if stats %}{% include 'scores.html' %}<section>ค่าเฉลี่ยปัจจุบัน (D) และคาดหวัง (I) • Gap = I − D • PNI Modified = Gap / D
-<table><tr><th>ผลลัพธ์ฉบับร่าง<th>D<th>I<th>Gap<th>PNI Modified</tr>
-{% for s in stats %}<tr><td>{{s[0]}}{% for x in s[1:5] %}<td>{{'%.3f'|format(x)}}{% endfor %}</tr>{% endfor %}</table></section>
-<h2>แนวทางพิจารณาตามลำดับความจำเป็น</h2>จัดกลุ่มด้วยคำสำคัญ หนึ่งข้อความอาจอยู่หลายหมวด ควรตรวจต้นฉบับก่อนใช้ข้อเสนอจากระบบ
-{% for s in stats if s[4]>0 or s[5] %}<section><b>{{s[0]}} · พบคำที่เกี่ยวข้อง {{s[5]}} ข้อความ</b><br>{{s[6]}}</section>{% endfor %}
-<h2>ข้อเสนอแนะต้นฉบับ</h2>{% for r in rows if r[-1] %}<section>{{r[1]}}<p>{{r[-1]}}</p></section>{% else %}ยังไม่มีข้อความ{% endfor %}
-{% else %}<p>ยังไม่มีคำตอบ</p>{% endif %}{% endblock %}
+{% extends 'base.html' %}{% from 'charts.html' import kpis, gap_bars, pni_bars, day_columns %}
+{% block title %}แดชบอร์ดผู้ดูแล{% endblock %}{% block bodyclass %}admin{% endblock %}
+{% block body %}
+<div class="dash-head">
+ <div>
+  <p class="eyebrow">แดชบอร์ดผู้ดูแล</p>
+  <h1 class="h2">ภาพรวมการสำรวจ · {{counts|sum}} ชุด</h1>
+  <p class="muted small">อัปเดตล่าสุด {{last|thai_time if last else '-'}} น. · ข้อมูลจาก Google Sheets</p>
+ </div>
+ <div class="actions">
+  <a class="btn" href="/admin?group={{group|urlencode}}&amp;export=xlsx"><svg aria-hidden="true" viewBox="0 0 24 24" width="18" height="18"><path fill="currentColor" d="M12 3v10.6l3.3-3.3 1.4 1.4L11 17.4l-5.7-5.7 1.4-1.4 3.3 3.3V3h2ZM4 19h14v2H4z"/></svg>Export Excel</a>
+  <a class="btn ghost" href="/admin?group={{group|urlencode}}&amp;export=csv">CSV</a>
+  <a class="btn ghost" href="/admin/share">QR Code</a>
+ </div>
+</div>
+
+{% if skipped %}<div class="alert" role="alert"><b>ข้ามข้อมูล {{skipped}} แถว</b> เนื่องจากข้อมูลไม่ครบหรือคะแนนผิดช่วงในแท็บ Responses โปรดตรวจสอบชีต แถวดังกล่าวไม่ถูกนำมาคำนวณ</div>{% endif %}
+
+<nav class="filters" aria-label="กรองตามกลุ่ม">
+ <a class="pill {{'on' if not group}}" href="/admin">ทุกกลุ่ม <b>{{counts|sum}}</b></a>
+ {% for name in groups %}<a class="pill {{'on' if group == name}}" href="/admin?group={{name|urlencode}}">{{name}} <b>{{counts[loop.index0]}}</b></a>{% endfor %}
+</nav>
+
+<div class="grid two">
+ <section class="card">
+  <h2 class="h3">สัดส่วนผู้ตอบแต่ละกลุ่ม</h2>
+  <ul class="share-list">
+  {% for name in groups %}{% set c = counts[loop.index0] %}
+   <li><span>{{name}}</span><b>{{c}}</b>
+    <svg width="100%" height="12" aria-hidden="true"><rect class="b-track" width="100%" height="12" rx="6"/>{% if c %}<rect class="b-g{{loop.index}}" height="12" rx="6" width="{{'%.1f'|format(c / (counts|sum) * 100)}}%"/>{% endif %}</svg>
+    <small class="muted">{{'%.0f'|format(c / (counts|sum or 1) * 100)}}%</small></li>
+  {% endfor %}
+  </ul>
+ </section>
+ <section class="card">
+  <h2 class="h3">คำตอบรายวัน · 14 วันล่าสุด{% if group %} ({{group}}){% endif %}</h2>
+  {{ day_columns(days) }}
+ </section>
+</div>
+
+<h2 class="section-title">{{group or 'ทุกกลุ่ม'}} · {{rows|length}} ชุด</h2>
+{% if stats %}
+{{ kpis(score, rows|length) }}
+<p class="muted small">คะแนนเต็มแต่ละด้าน = จำนวนชุดคำตอบ × 6 ข้อ × 5 คะแนน</p>
+
+<div class="grid two">
+ <section class="card" id="gap">
+  <h2 class="h3">Gap Analysis · ปัจจุบัน (D) เทียบ คาดหวัง (I)</h2>
+  <p class="legend-inline"><span class="k-d">■ ปัจจุบัน (D)</span><span class="k-i">■ คาดหวัง (I)</span></p>
+  {{ gap_bars(stats) }}
+ </section>
+ <section class="card" id="pni">
+  <h2 class="h3">ลำดับความต้องการจำเป็น · PNI Modified</h2>
+  {% if stats[0].pni > 0 %}<p class="callout">อันดับแรกที่ควรพัฒนา · <b>{{stats[0].name}}</b> (PNI {{'%.3f'|format(stats[0].pni)}})</p>{% endif %}
+  {{ pni_bars(stats) }}
+  <p class="muted small">ความสำคัญ “สูง” = PNI ≥ ค่าเฉลี่ย PNI ของทุกข้อ · “บรรลุแล้ว” = ระดับปัจจุบันไม่ต่ำกว่าที่คาดหวัง</p>
+ </section>
+</div>
+
+<section class="card">
+ <h2 class="h3">ตารางสรุปรายข้อ</h2>
+ <p class="muted small">PNI Modified = (I − D) / D · เรียงจากมากไปน้อย (เปรียบเทียบก่อนปัดเศษ)</p>
+ <div class="table-wrap">
+ <table>
+  <thead><tr><th>อันดับ<th>สมรรถนะ<th class="num">D (SD)<th class="num">I (SD)<th class="num">Gap<th class="num">PNI<th>ความสำคัญ</tr></thead>
+  <tbody>
+  {% for s in stats %}
+   <tr><td>{{s.rank}}<td><b>{{s.code}}</b> {{s.label}}<br><span class="muted small">{{s.statement}}</span>
+    <td class="num">{{'%.2f'|format(s.d)}} <span class="muted">({{'%.2f'|format(s.sd_d)}})</span>
+    <td class="num">{{'%.2f'|format(s.i)}} <span class="muted">({{'%.2f'|format(s.sd_i)}})</span>
+    <td class="num">{{'%+.2f'|format(s.gap)}}<td class="num"><b>{{'%.3f'|format(s.pni)}}</b>
+    <td><span class="prio p-{{ {'สูง':'hi','รองลงมา':'mid'}.get(s.priority, 'ok') }}">{{s.priority}}</span></tr>
+  {% endfor %}
+  </tbody>
+ </table>
+ </div>
+</section>
+
+{% if not group %}
+<section class="card">
+ <h2 class="h3">เปรียบเทียบ PNI Modified รายกลุ่ม</h2>
+ <div class="table-wrap">
+ <table class="heat">
+  <thead><tr><th>สมรรถนะ{% for m in matrix %}<th class="num">{{m.group}}<br><span class="muted small">n = {{m.n}}</span>{% endfor %}</tr></thead>
+  <tbody>
+  {% for item in items %}{% set i = loop.index0 %}
+   <tr><td><b>PLO{{loop.index}}</b> {{item[0]}}
+   {% for m in matrix %}{% if m.stats %}{% set p = m.stats[i].pni %}<td class="num h{{p|heat}}">{{'%.3f'|format(p)}}{% else %}<td class="num muted">–{% endif %}{% endfor %}</tr>
+  {% endfor %}
+  </tbody>
+ </table>
+ </div>
+ <p class="muted small">สีเข้ม = ความต้องการจำเป็นสูง (PNI ≥ 0.30) · สีอ่อน = ต่ำ · “–” = ยังไม่มีคำตอบจากกลุ่มนี้</p>
+</section>
+{% endif %}
+
+<h2 class="section-title">แนวทางพิจารณาตามลำดับความจำเป็น</h2>
+<p class="muted small">จัดกลุ่มด้วยคำสำคัญ หนึ่งข้อความอาจอยู่หลายหมวด ควรตรวจต้นฉบับก่อนใช้ข้อเสนอจากระบบ</p>
+<div class="grid three">
+{% for s in stats if s.pni > 0 or s.mentions %}
+ <section class="card tight"><p class="eyebrow">อันดับ {{s.rank}} · พบคำที่เกี่ยวข้อง {{s.mentions}} ข้อความ</p><b>{{s.name}}</b><p>{{s.action}}</p></section>
+{% else %}<p class="muted">ทุกข้ออยู่ในระดับที่คาดหวังแล้ว</p>
+{% endfor %}
+</div>
+
+<h2 class="section-title">ข้อเสนอแนะต้นฉบับ <span class="muted small">({{comments|length}} ข้อความล่าสุด)</span></h2>
+<div class="comments">
+{% for r in comments %}<article class="comment"><p class="eyebrow">{{r[1]}} · {{r[0]|thai_time}}</p><p>{{r[-1]}}</p></article>
+{% else %}<p class="muted">ยังไม่มีข้อความ</p>{% endfor %}
+</div>
+{% else %}
+<section class="card center"><p class="muted">ยังไม่มีคำตอบ{% if group %}ในกลุ่มนี้{% endif %} · แชร์แบบสอบถามด้วย <a href="/admin/share">QR Code</a></p></section>
+{% endif %}
+{% endblock %}

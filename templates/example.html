@@ -1,5 +1,10 @@
-{% extends 'base.html' %}{% block body %}
-<h2>ตัวอย่างอินโฟกราฟิก</h2>
-<p>ข้อมูลสมมติ 1 ชุดสำหรับดูรูปแบบเท่านั้น • ไม่ใช่ผลสำรวจจริง</p>
-{% include 'scores.html' %}
+{% extends 'base.html' %}{% from 'charts.html' import kpis, gap_bars, pni_bars %}
+{% block title %}ตัวอย่างอินโฟกราฟิก{% endblock %}{% block body %}
+<p class="eyebrow">ตัวอย่าง</p><h1 class="h2">ตัวอย่างอินโฟกราฟิก</h1>
+<p class="muted">ข้อมูลสมมติ 1 ชุดสำหรับดูรูปแบบเท่านั้น • ไม่ใช่ผลสำรวจจริง</p>
+{{ kpis(score, 1) }}
+<div class="grid two">
+ <section class="card"><h2 class="h3">Gap Analysis · ปัจจุบัน vs คาดหวัง</h2>{{ gap_bars(stats) }}</section>
+ <section class="card"><h2 class="h3">ลำดับความต้องการจำเป็น (PNI Modified)</h2>{{ pni_bars(stats) }}</section>
+</div>
 {% endblock %}
