@@ -50,3 +50,24 @@ class Tests(unittest.TestCase):
   self.assertEqual(w['Overview']['C2'].value,36)
   sheet.return_value[0][3]=0
   self.assertEqual(self.c.get('/admin').status_code,503)
+ @patch('app.ready',return_value=True)
+ @patch('app.sheet')
+ def test_receipt(self,sheet,ready):
+  self.assertEqual(self.c.get('/thanks').status_code,302)
+  for g in range(3):
+   path=f'/survey/{g}'
+   self.c.get(path)
+   with self.c.session_transaction() as s: token=s['csrf']
+   data=dict.fromkeys(a.header[3:-1],'3')
+   data.update(csrf=token,consent='yes')
+   self.assertEqual(self.c.post(path,data={**data,'PLO1_I':'6'}).status_code,400)
+   from werkzeug.exceptions import ServiceUnavailable
+   sheet.side_effect=ServiceUnavailable()
+   self.assertEqual(self.c.post(path,data=data).status_code,503)
+   self.assertEqual(self.c.get('/thanks').status_code,302)
+   sheet.side_effect=None
+   self.assertEqual(self.c.post(path,data=data).status_code,303)
+   self.assertEqual(sheet.call_args.args[0][1],a.groups[g])
+   self.assertIn('บันทึกคำตอบแล้ว',self.c.get('/thanks').text)
+   self.assertEqual(self.c.get('/thanks').status_code,302)
+   self.assertEqual(self.c.post(path,data=data).status_code,403)

@@ -74,9 +74,12 @@ def survey(g):
  if f.get('consent')!='yes' or any(s not in list('12345') for s in scores) or len(comment)>1200 or re.search(r'[\x00-\x08\x0b-\x1f]|@|(?:\d[ -]?){9}',comment): abort(400)
  sheet([datetime.now(timezone.utc).isoformat(),groups[g],'yes',*map(int,scores),comment])
  session.pop('csrf')
+ session['saved']=True
  return redirect('/thanks',303)
 @app.get('/thanks')
-def thanks(): return render_template('index.html',done=True)
+def thanks():
+ if not session.pop('saved',False): return redirect('/')
+ return render_template('index.html',done=True)
 @app.get('/login')
 @limit.limit('15/minute')
 def login():
