@@ -3,7 +3,8 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHmac} from 'node:crypto'
 import vm from 'node:vm'
-import worker,{validate,adminEmail} from './worker.js'
+import worker,{validate,adminEmail,createSession,readSession} from './worker.js'
+import {SignJWT,decodeJwt} from 'jose'
 import {keys,groups} from './dist/data.js'
 import {stats,valid,safe} from './stats.js'
 const env={GAS_URL:'https://script.google.com/macros/s/test/exec',KEY:'x'.repeat(64),NOTICE:'test',ACCEPTING:'yes',CLIENT_ID:'test'}
@@ -11,6 +12,31 @@ const d={id:'id-'+crypto.randomUUID(),group:0,feedback:'=cmd',consent:'yes',noti
 test('verified admin emails accept Google letter casing only for listed accounts',()=>{
  for(const email of ['JaruwanPengsiri@gmail.com','SUPERNAT99@GMAIL.COM','jaruwan_pen@g.cmru.ac.th'])assert.equal(adminEmail({email,email_verified:true}),email.toLowerCase())
  for(const payload of [{email:'jaruwanpengsiri@gmail.com',email_verified:false},{email:'unlisted@example.test',email_verified:true},{email_verified:true}])assert.throws(()=>adminEmail(payload))
+})
+test('persistent admin session restores access and logout clears its cookie',async t=>{
+ const origin='https://survey.test'
+ const email='jaruwanpengsiri@gmail.com'
+ const session=await createSession(email,env,origin)
+ assert.equal(await readSession(session,env,origin),email)
+ const claims=decodeJwt(session)
+ assert.equal(claims.exp-claims.iat,2592000)
+ await assert.rejects(()=>readSession(session,{...env,KEY:'y'.repeat(64)},origin))
+ await assert.rejects(()=>readSession(session,env,'https://other.test'))
+ const key=new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('arted-admin-session-v1:'+env.CLIENT_ID+':'+env.KEY)))
+ const expired=await new SignJWT({email}).setProtectedHeader({alg:'HS256'}).setSubject(email).setIssuer('arted-admin').setAudience(origin).setIssuedAt(1).setExpirationTime(2).sign(key)
+ await assert.rejects(()=>readSession(expired,env,origin))
+ t.mock.method(globalThis,'fetch',async()=>Response.json({ok:true,rows:[]}))
+ const call=(path,value=session,from=origin)=>worker.fetch(new Request(origin+'/api/'+path,{method:'POST',headers:{Origin:from,'Content-Type':'application/json',Cookie:'__Host-arted_admin='+value},body:'{}'}),env)
+ const restored=await call('admin')
+ assert.equal(restored.status,200)
+ assert.equal((await restored.json()).admin,email)
+ const renewed=restored.headers.get('Set-Cookie')
+ for(const flag of ['HttpOnly','Secure','SameSite=Strict','Path=/','Max-Age=2592000'])assert(renewed.includes(flag))
+ assert.equal((await call('admin',expired)).status,403)
+ assert.equal((await call('admin',session,'https://other.test')).status,403)
+ const out=await call('logout')
+ assert.equal(out.status,200);assert(out.headers.get('Set-Cookie').includes('Max-Age=0'))
+ assert.equal((await call('admin','')).status,403)
 })
 function request(path,body=d,origin='https://example.org'){
  return worker.fetch(new Request('https://example.org/api/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),env)

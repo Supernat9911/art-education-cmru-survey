@@ -87,6 +87,47 @@ def report(page, width):
     page.close()
     print('pass dashboard, filtered Excel and CSV',width)
 
+def persistent_login(browser):
+    context=browser.new_context(viewport={'width':390,'height':844})
+    client_loads=[]
+    def route_request(route):
+        url=route.request.url
+        if url=='https://accounts.google.com/gsi/client':
+            return route.fulfill(content_type='application/javascript',body="window.google={accounts:{id:{initialize:({callback})=>window.signIn=()=>callback({credential:'isolated-ui-test'}),renderButton:(el)=>{const b=document.createElement('button');b.textContent='Test Google sign in';b.onclick=window.signIn;el.append(b)}}}}")
+        assert url.startswith('https://survey.test/')
+        path=url.removeprefix('https://survey.test/')
+        if path=='api/client':
+            client_loads.append(True)
+            return route.fulfill(json={'client':'isolated-ui-test'})
+        if path=='api/admin':
+            headers=route.request.all_headers()
+            if headers.get('authorization')!='Bearer isolated-ui-test' and '__Host-arted_admin=local-test-session' not in headers.get('cookie',''):
+                return route.fulfill(status=403,json={})
+            return route.fulfill(json={'ok':True,'rows':[],'admin':'jaruwanpengsiri@gmail.com'},headers={'Set-Cookie':'__Host-arted_admin=local-test-session; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=2592000'})
+        if path=='api/logout':
+            return route.fulfill(json={'ok':True},headers={'Set-Cookie':'__Host-arted_admin=; Secure; HttpOnly; SameSite=Strict; Path=/; Max-Age=0'})
+        return route.fulfill(path=Path('dist')/(path if '.' in path else (path or 'index')+'.html'))
+    context.route('**/*',route_request)
+    page=context.new_page()
+    page.goto('https://survey.test/login')
+    page.get_by_role('button',name='Test Google sign in').click()
+    page.locator('#admin-welcome').wait_for(state='visible')
+    assert page.evaluate('document.cookie')==''
+    page.close()
+    page=context.new_page()
+    page.goto('https://survey.test/login')
+    page.locator('#admin-welcome').wait_for(state='visible')
+    assert len(client_loads)==1
+    page.locator('#logout').click()
+    page.wait_for_url('https://survey.test/')
+    assert not any(c['name']=='__Host-arted_admin' for c in context.cookies())
+    page.goto('https://survey.test/login')
+    page.get_by_role('button',name='Test Google sign in').wait_for()
+    assert not page.locator('#admin-welcome').is_visible()
+    assert len(client_loads)==2
+    context.close()
+    print('pass persistent login, reopen and logout (isolated browser)')
+
 with sync_playwright() as p:
     browser=p.chromium.launch(**({'executable_path':os.environ['CHROMIUM_PATH']} if os.getenv('CHROMIUM_PATH') else {}))
     for width in (360,1280):
@@ -96,4 +137,5 @@ with sync_playwright() as p:
             run(page,group)
             print('pass',width,group)
         report(browser.new_page(viewport={'width':width,'height':800}),width)
+    persistent_login(browser)
     browser.close()

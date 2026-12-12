@@ -1,7 +1,22 @@
-import {createRemoteJWKSet,jwtVerify} from 'jose'
+import {createRemoteJWKSet,jwtVerify,SignJWT} from 'jose'
 import {groups,keys} from './dist/data.js'
 const google=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 const admins=['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com','jaruwanpengsiri@gmail.com']
+const sessionName='__Host-arted_admin'
+const sessionAge=30*24*60*60
+const cookie=(value,age=sessionAge)=>`${sessionName}=${value}; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=${age}`
+async function sessionKey(env){
+  return new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode('arted-admin-session-v1:'+env.CLIENT_ID+':'+env.KEY)))
+}
+export async function createSession(email,env,origin){
+  if(!admins.includes(email))throw Error()
+  return new SignJWT({email}).setProtectedHeader({alg:'HS256'}).setSubject(email).setIssuer('arted-admin').setAudience(origin).setIssuedAt().setExpirationTime('30d').sign(await sessionKey(env))
+}
+export async function readSession(value,env,origin){
+  const {payload}=await jwtVerify(value,await sessionKey(env),{algorithms:['HS256'],issuer:'arted-admin',audience:origin,requiredClaims:['exp','iat','sub'],maxTokenAge:'30d'})
+  if(!admins.includes(payload.email)||payload.sub!==payload.email)throw Error()
+  return payload.email
+}
 export function adminEmail(payload){
   const email=typeof payload.email==='string'?payload.email.toLowerCase():''
   if(payload.email_verified!==true||!admins.includes(email))throw Error()
@@ -31,11 +46,12 @@ async function sheets(env,message){
 export default {async fetch(req,env){
   const url=new URL(req.url)
   const path=url.pathname
-  const reply=(data,status=200)=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store'}})
+  const reply=(data,status=200,extra={})=>Response.json(data,{status,headers:{'Cache-Control':'private, no-store',...extra}})
   if(!path.startsWith('/api/'))return env.ASSETS.fetch(req)
   if(!env.KEY||env.KEY.length<32||!/^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(env.GAS_URL))return reply({},503)
   if(path==='/api/client')return reply({client:env.CLIENT_ID})
   if(req.method!=='POST'||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return reply({},403)
+  if(path==='/api/logout')return reply({ok:true},200,{'Set-Cookie':cookie('',0)})
   let message
   if(path==='/api/save'){
     if(!env.ACCEPTING||env.ACCEPTING!=='yes'||!env.NOTICE?.trim())return reply({},503)
@@ -50,14 +66,23 @@ export default {async fetch(req,env){
   }else if(path==='/api/admin'){
     try{
       if(!env.CLIENT_ID)throw Error()
-      const {payload}=await jwtVerify(req.headers.get('Authorization')?.split(' ')[1],google,{
+      const authorization=req.headers.get('Authorization')
+      let email
+      if(authorization){
+       const {payload}=await jwtVerify(authorization.split(' ')[1],google,{
         algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],
         audience:env.CLIENT_ID,requiredClaims:['exp','sub','iat'],maxTokenAge:'1h'})
-      message={action:'read',email:adminEmail(payload)}
-    }catch{return reply({},403)}
+       email=adminEmail(payload)
+      }else{
+       const value=req.headers.get('Cookie')?.split(';').map(s=>s.trim()).find(s=>s.startsWith(sessionName+'='))?.slice(sessionName.length+1)
+       email=await readSession(value,env,url.origin)
+      }
+      message={action:'read',email}
+    }catch{return reply({},403,{'Set-Cookie':cookie('',0)})}
   }else return reply({},404)
   try{
     const data=await sheets(env,message)
-    return reply(message.action==='read'?{...data,admin:message.email}:{ok:true})
+    if(message.action==='read')return reply({...data,admin:message.email},200,{'Set-Cookie':cookie(await createSession(message.email,env,url.origin))})
+    return reply({ok:true})
   }catch{return reply({},502)}
 }}

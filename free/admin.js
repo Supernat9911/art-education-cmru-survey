@@ -4,6 +4,7 @@ import {stats,valid,safe} from './stats.js'
 const el=id=>document.getElementById(id)
 const message=t=>el('status').textContent=t
 let token=''
+let googleReady
 function welcome(email=''){
  el('admin-email').textContent=email
  el('admin-welcome').hidden=!email
@@ -28,9 +29,10 @@ function bar(c,label,value,max){
  b.max=max||1;b.value=value;b.style.cssText='width:100%;accent-color:#6431b8'
 }
 async function getRows(){
- const r=await fetch('/api/admin',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:'{}'})
- if(!r.ok)throw Error()
+ const r=await fetch('/api/admin',{method:'POST',credentials:'same-origin',headers:{...(token?{Authorization:'Bearer '+token}:{}),'Content-Type':'application/json'},body:'{}'})
+ if(!r.ok)throw Error(String(r.status))
  const data=await r.json()
+ token=''
  welcome(typeof data.admin==='string'?data.admin:'')
  return data.rows
 }
@@ -81,8 +83,9 @@ async function load(format){
  try{
    const raw=await getRows()
    el('tools').hidden=false;el('google').hidden=true
+   el('logout').disabled=false
    show(raw)
-   if(!format)return
+   if(!format)return true
    const rows=raw.filter(valid).filter(r=>!el('group').value||r[1]===el('group').value)
    const data=[headers,...rows.map(r=>r.map(safe))]
    if(format==='csv'){
@@ -106,29 +109,46 @@ async function load(format){
      notes.getColumn(1).width=25;notes.getColumn(2).width=75
      download(new Blob([await book.xlsx.writeBuffer()]),'xlsx')
    }
- }catch{
+ }catch(err){
    welcome()
    el('report').replaceChildren();el('tools').hidden=true;el('google').hidden=false
    message('ตรวจสิทธิ์หรือโหลดข้อมูลไม่สำเร็จ กรุณาลงชื่อเข้าใช้อีกครั้ง')
+   token=''
+   startGoogle().catch(()=>message('โหลด Google Login ไม่สำเร็จ กรุณาโหลดหน้าใหม่'))
+   return false
  }
 }
 groups.forEach(g=>el('group').add(new Option(g,g)))
 el('group').onchange=()=>load()
 el('csv').onclick=()=>load('csv')
 el('excel').onclick=()=>load('xlsx')
-el('logout').onclick=()=>location.replace('/')
+el('logout').onclick=async()=>{
+ el('logout').disabled=true
+ try{
+  const r=await fetch('/api/logout',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'})
+  if(!r.ok)throw Error()
+  token='';welcome();el('report').replaceChildren()
+  window.google?.accounts?.id?.disableAutoSelect?.()
+  location.replace('/')
+ }catch{el('logout').disabled=false;message('ออกจากระบบไม่สำเร็จ กรุณาลองอีกครั้ง')}
+}
 window.onpagehide=()=>{token='';welcome();el('report').replaceChildren()}
-async function start(){
+window.addEventListener('pageshow',e=>{if(e.persisted)load()})
+function startGoogle(){
+ if(!googleReady)googleReady=initGoogle().catch(err=>{googleReady=null;throw err})
+ return googleReady
+}
+async function initGoogle(){
  const {client}=await (await fetch('/api/client')).json()
  if(!client)throw Error()
  const s=document.createElement('script')
  s.src='https://accounts.google.com/gsi/client'
  s.onload=()=>{
    message('ลงชื่อเข้าใช้ด้วยบัญชีผู้ดูแลหลักสูตร')
-   google.accounts.id.initialize({client_id:client,callback:r=>{token=r.credential;load();setTimeout(()=>location.replace('/'),3600000)}})
+   google.accounts.id.initialize({client_id:client,callback:r=>{token=r.credential;load()}})
    google.accounts.id.renderButton(el('google'),{theme:'outline',size:'large'})
  }
  s.onerror=()=>message('โหลด Google Login ไม่สำเร็จ')
  document.head.append(s)
 }
-start().catch(()=>message('ยังไม่ได้เชื่อม Google Sheets หรือ Google Login'))
+load()
