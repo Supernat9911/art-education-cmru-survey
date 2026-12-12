@@ -2,6 +2,11 @@ import {createRemoteJWKSet,jwtVerify} from 'jose'
 import {groups,keys} from './dist/data.js'
 const google=createRemoteJWKSet(new URL('https://www.googleapis.com/oauth2/v3/certs'))
 const admins=['jaruwan_pen@g.cmru.ac.th','supernat99@gmail.com','jaruwanpengsiri@gmail.com']
+export function adminEmail(payload){
+  const email=typeof payload.email==='string'?payload.email.toLowerCase():''
+  if(payload.email_verified!==true||!admins.includes(email))throw Error()
+  return email
+}
 export function validate(d){
   if(!d||typeof d!=='object'||Array.isArray(d)||typeof d.feedback!=='string')throw Error()
   const scores=keys.map(k=>d[k])
@@ -48,8 +53,7 @@ export default {async fetch(req,env){
       const {payload}=await jwtVerify(req.headers.get('Authorization')?.split(' ')[1],google,{
         algorithms:['RS256'],issuer:['https://accounts.google.com','accounts.google.com'],
         audience:env.CLIENT_ID,requiredClaims:['exp','sub','iat'],maxTokenAge:'1h'})
-      if(payload.email_verified!==true||!admins.includes(payload.email))throw Error()
-      message={action:'read',email:payload.email}
+      message={action:'read',email:adminEmail(payload)}
     }catch{return reply({},403)}
   }else return reply({},404)
   try{

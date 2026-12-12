@@ -3,11 +3,15 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {createHmac} from 'node:crypto'
 import vm from 'node:vm'
-import worker,{validate} from './worker.js'
+import worker,{validate,adminEmail} from './worker.js'
 import {keys,groups} from './dist/data.js'
 import {stats,valid,safe} from './stats.js'
 const env={GAS_URL:'https://script.google.com/macros/s/test/exec',KEY:'x'.repeat(64),NOTICE:'test',ACCEPTING:'yes',CLIENT_ID:'test'}
 const d={id:'id-'+crypto.randomUUID(),group:0,feedback:'=cmd',consent:'yes',notice:'test',...Object.fromEntries(keys.map((k,i)=>[k,i%2?'3':'2']))}
+test('verified admin emails accept Google letter casing only for listed accounts',()=>{
+ for(const email of ['JaruwanPengsiri@gmail.com','SUPERNAT99@GMAIL.COM','jaruwan_pen@g.cmru.ac.th'])assert.equal(adminEmail({email,email_verified:true}),email.toLowerCase())
+ for(const payload of [{email:'jaruwanpengsiri@gmail.com',email_verified:false},{email:'unlisted@example.test',email_verified:true},{email_verified:true}])assert.throws(()=>adminEmail(payload))
+})
 function request(path,body=d,origin='https://example.org'){
  return worker.fetch(new Request('https://example.org/api/'+path,{method:'POST',headers:{Origin:origin,'Content-Type':'application/json'},body:JSON.stringify(body)}),env)
 }
