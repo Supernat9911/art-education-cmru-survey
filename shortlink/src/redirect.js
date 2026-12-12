@@ -1,3 +1,5 @@
+import { sharePage } from './share.js';
+
 // Short links -> the real app on Cloud Run. Shared by the Worker (src/index.js)
 // and the Pages Function (functions/[[path]].js).
 // The real address is NOT stored in the repo. Set it in Cloudflare as the variable
@@ -30,4 +32,14 @@ export function redirect(request, env) {
     status: 302,
     headers: { location: url, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer', 'x-robots-tag': 'noindex' },
   });
+}
+
+// Entry used by the Worker and the Pages Function: /share is served here,
+// every other path redirects to the app.
+export function handle(request, env) {
+  const url = new URL(request.url);
+  if (url.pathname.replace(/\/+$/, '').toLowerCase() === '/share') {
+    return sharePage(url.origin, Boolean(target(env || {}, '/')));
+  }
+  return redirect(request, env);
 }
